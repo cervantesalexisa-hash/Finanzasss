@@ -417,7 +417,7 @@
   .home-grid { display:flex; flex-direction:column; gap:13px; margin:2px 16px 18px; }
   .dash-card { background:var(--card); border-radius:18px; box-shadow:0 6px 22px -10px rgba(20,40,80,.14), 0 2px 6px rgba(0,0,0,.04); padding:17px 19px; animation:fadeUp .35s var(--ease-out) both; }
   /* Tarjeta principal (degradado) */
-  .dash-hero { background:linear-gradient(135deg,#3f86ff 0%,#2a63ec 50%,#1f47c0 100%); color:#fff; box-shadow:0 16px 34px -12px rgba(31,71,192,.55); }
+  .dash-hero { background:linear-gradient(135deg,#5081b0 0%,#335f8c 50%,#22466b 100%); color:#fff; box-shadow:0 16px 34px -14px rgba(34,70,107,.55); }
   .hero-eyebrow { font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.78); }
   .hero-amount { font-size:36px;font-weight:800;letter-spacing:-1.2px;margin-top:5px;line-height:1.05; }
   .hero-note { font-size:12.5px;margin-top:4px;color:rgba(255,255,255,.9); }
@@ -425,15 +425,34 @@
   /* Mosaicos de métricas (degradado, texto blanco) */
   .stat-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; }
   .stat-tile { border-radius:18px; padding:16px 17px; color:#fff; animation:fadeUp .35s var(--ease-out) both;
-               box-shadow:0 10px 24px -12px rgba(20,40,80,.4); }
+               box-shadow:0 10px 24px -12px rgba(34,70,107,.4); }
   .st-num { font-size:21px; font-weight:800; letter-spacing:-.5px; line-height:1.1; color:#fff; }
   .st-lbl { font-size:11.5px; color:rgba(255,255,255,.82); margin-top:5px; font-weight:500; }
-  .st-blue   { background:linear-gradient(135deg,#5b9bff,#2f6cee); }
-  .st-indigo { background:linear-gradient(135deg,#8087f0,#4f54d4); }
-  .st-cyan   { background:linear-gradient(135deg,#46c6dd,#138fab); }
+  .st-blue   { background:linear-gradient(135deg,#6092bd,#3a6390); }
+  .st-indigo { background:linear-gradient(135deg,#5276a8,#2f527c); }
+  .st-cyan   { background:linear-gradient(135deg,#5fa6c0,#34809c); }
+  /* Encabezado de widget */
+  .dash-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:13px; }
+  .dash-eyebrow { font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text3); }
+  .dash-link { font-size:12px;font-weight:600;color:var(--blue-mid); }
+  /* Mini tarjetas */
+  .mini-cards { display:grid; grid-template-columns:repeat(2,1fr); gap:11px; }
+  .mini-card { border-radius:14px; padding:13px 15px; color:#fff; box-shadow:0 8px 20px -10px rgba(34,70,107,.45); }
+  .mini-card-name { font-size:12.5px;font-weight:600;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .mini-card-amt { font-size:19px;font-weight:800;letter-spacing:-.4px;margin-top:7px; }
+  .mini-card-sub { font-size:10px;opacity:.82;margin-top:2px;text-transform:uppercase;letter-spacing:.4px; }
+  /* Mini calendario */
+  .mini-cal-dow { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:5px; }
+  .mini-cal-dow span { text-align:center; font-size:10px; font-weight:700; color:var(--text3); }
+  .mini-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .mini-cal-cell { position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text2); border-radius:9px; }
+  .mini-cal-cell.is-today { background:var(--blue-mid); color:#fff; font-weight:700; }
+  .mini-cal-dot { position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--blue-mid); }
+  .mini-cal-cell.is-today .mini-cal-dot { background:#fff; }
   @media (min-width:900px){
     .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; grid-auto-flow:dense; align-items:start; margin:2px 0 26px; }
-    .dash-stats, .dash-donut, .dash-months { grid-column:1 / -1; }
+    .dash-stats, .dash-cards, .dash-months { grid-column:1 / -1; }
+    .mini-cards { grid-template-columns:repeat(4,1fr); }
     .dash-card { padding:22px 24px; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
     .stat-tile { padding:20px 22px; }
     .st-num { font-size:27px; }
@@ -1570,7 +1589,7 @@ function Donut({ data, size=128, stroke=20 }) {
   );
 }
 
-function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, income, expenses, msis, commits, onEditCash, onEditIncome }) {
+function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, income, expenses, msis, commits, incomes, cards, payments, onEditCash, onEditIncome, onGoCards, onGoPagos }) {
   const cashVal = parseFloat(cash)||0;
   const incomeVal = parseFloat(income)||0;
   const proj = cashVal + incomeVal - thisMonth;
@@ -1604,6 +1623,18 @@ function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, in
     return { catData: top.map((d,i)=>({ ...d, color: PALETTE[i%PALETTE.length] })), catItems: items };
   })();
   const catTotal = catData.reduce((a,d)=>a+d.value,0);
+  // ── Mini calendario del mes actual ──
+  const calMK = monthKey(currentYear, currentMonth);
+  const calDim = new Date(currentYear, currentMonth+1, 0).getDate();
+  const calOff = (new Date(currentYear, currentMonth, 1).getDay()+6)%7;
+  const calMark = new Set();
+  const inMonth = (sm, rep) => { const e=new Date(parseInt(sm.split('-')[0]), parseInt(sm.split('-')[1])+(parseInt(rep)||1)-1, 1); return sm<=calMK && calMK<=monthKey(e.getFullYear(),e.getMonth()); };
+  (commits||[]).forEach(c=>{ if(inMonth(monthKey(parseInt(c.year),parseInt(c.month)), c.repeat)) calMark.add(Math.min(calDim, parseInt(c.day)||1)); });
+  (cards||[]).forEach(c=>{ if(c.payDay) calMark.add(Math.min(calDim, parseInt(c.payDay)||1)); });
+  (incomes||[]).forEach(c=>{ if(inMonth(monthKey(parseInt(c.year),parseInt(c.month)), c.repeat)) calMark.add(Math.min(calDim, parseInt(c.day)||1)); });
+  const calCells = [];
+  for(let i=0;i<calOff;i++) calCells.push(null);
+  for(let d=1;d<=calDim;d++) calCells.push(d);
     return (
     <div className="home-grid">
 
@@ -1620,12 +1651,52 @@ function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, in
           : <div className="hero-cta">Toca para poner cuánto dinero tienes</div>}
       </section>
 
+      {/* Mini calendario → Pagos */}
+      <section className="dash-card dash-cal" onClick={onGoPagos} style={{cursor:'pointer'}}>
+        <div className="dash-head">
+          <span className="dash-eyebrow">Calendario · {MONTHS[currentMonth]}</span>
+          <span className="dash-link">Abrir ›</span>
+        </div>
+        <div className="mini-cal-dow">{['L','M','X','J','V','S','D'].map((d,i)=><span key={i}>{d}</span>)}</div>
+        <div className="mini-cal-grid">
+          {calCells.map((d,i)=>(
+            <div key={i} className={`mini-cal-cell ${d===today.getDate()?'is-today':''}`}>
+              {d||''}
+              {d && calMark.has(d) && <span className="mini-cal-dot"/>}
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Métricas */}
       <div className="dash-stats stat-tiles">
         <div className="stat-tile st-blue"><div className="st-num">{fmt(thisMonth)}</div><div className="st-lbl">Este mes</div></div>
         <div className="stat-tile st-indigo"><div className="st-num">{fmt(grandTotal)}</div><div className="st-lbl">Deuda total</div></div>
         <div className="stat-tile st-cyan"><div className="st-num">{fmt(weekly)}</div><div className="st-lbl">Por semana</div></div>
       </div>
+
+      {/* Mis tarjetas → Tarjetas */}
+      {cards && cards.length>0 && (
+        <section className="dash-card dash-cards" onClick={onGoCards} style={{cursor:'pointer'}}>
+          <div className="dash-head">
+            <span className="dash-eyebrow">Mis tarjetas</span>
+            <span className="dash-link">Ver todas ›</span>
+          </div>
+          <div className="mini-cards">
+            {cards.slice(0,4).map(c=>{
+              const ci = COLORS.find(x=>x.id===c.color)||COLORS[0];
+              const t = computeCardTotals(c, (expenses||[]).filter(e=>e.cardId===c.id), (msis||[]).filter(m=>m.cardId===c.id), (payments||[]).filter(p=>p.cardId===c.id));
+              return (
+                <div key={c.id} className={`mini-card ${ci.cls}`}>
+                  <div className="mini-card-name">{c.name||'Tarjeta'}</div>
+                  <div className="mini-card-amt">{fmt(t.thisCycle)}</div>
+                  <div className="mini-card-sub">a pagar este mes</div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Gastos por categoría (dona) */}
       {catTotal>0 && (
@@ -2150,7 +2221,7 @@ function App() {
               </div>
               {cards.length===0
                 ? <div className="empty"><div className="icon">📊</div><p>Sin datos aún. Agrega una tarjeta en la pestaña Tarjetas.</p></div>
-                : <HomeSummary {...homeTotals} months={monthsToPay} upcoming={upcomingPayments} cash={cash} income={income} expenses={expenses} msis={msis} commits={commits} onEditCash={()=>setCashModal(true)} onEditIncome={()=>setIncomeModal(true)}/>}
+                : <HomeSummary {...homeTotals} months={monthsToPay} upcoming={upcomingPayments} cash={cash} income={income} expenses={expenses} msis={msis} commits={commits} incomes={incomes} cards={cards} payments={payments} onEditCash={()=>setCashModal(true)} onEditIncome={()=>setIncomeModal(true)} onGoCards={()=>{setTab('cards');setDetail(null);}} onGoPagos={()=>{setTab('commits');setDetail(null);}}/>}
 
               {/* Respaldo de datos */}
               <div style={{margin:'4px 16px 20px',background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',padding:'15px 16px'}}>
