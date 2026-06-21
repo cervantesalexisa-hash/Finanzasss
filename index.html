@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Finanzas Personales</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#ffffff" />
+<link rel="apple-touch-icon" href="./icon-180.png" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Finanzas" />
+<script>
+  // Silenciar el aviso de "in-browser Babel transformer" (es solo informativo)
+  (function(){
+    var _w = console.warn;
+    console.warn = function(){
+      var m = arguments[0];
+      if (typeof m === 'string' && m.indexOf('in-browser Babel transformer') !== -1) return;
+      return _w.apply(console, arguments);
+    };
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #636366;
+    --text3: #aeaeb2;
+    --sep: #e5e5ea;
+    --blue: #072146;
+    --blue-mid: #1f6feb;
+    --blue-bright: #2f80ed;
+    --green: #2f80ed;
+    --red: #0a3a86;
+    --orange: #5a8fd6;
+    --black: #121212;
+    --yellow: #ffcc00;
+    --purple: #820ad1;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px -4px rgba(16,32,64,.12), 0 2px 6px -2px rgba(16,32,64,.08);
+    --shadow-lg: 0 12px 32px -8px rgba(16,32,64,.18), 0 4px 12px -4px rgba(16,32,64,.10);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --nav-h: 80px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  /* Scrollbar oculto en toda la app (sin barra visible) */
+  * { scrollbar-width: none; -ms-overflow-style: none; }
+  *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+  html, body, #root { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--bg); color: var(--text); overscroll-behavior: none;
+  }
+  #root { display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+
+  /* SCREEN STACK */
+  .app-stack { position: relative; flex: 1; overflow: hidden; }
+  .screen-view {
+    position: absolute; inset: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 24px);
+    transition: transform .35s cubic-bezier(.4,0,.2,1), opacity .35s;
+    will-change: transform;
+  }
+  .screen-view.slide-in  { transform: translateX(0); opacity: 1; }
+  .screen-view.slide-out { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+  .screen-view.slide-right { transform: translateX(100%); opacity: 0; pointer-events: none; }
+
+  /* HEADER */
+  .screen-header { padding: 56px 20px 8px; }
+  .screen-title { font-size: 34px; font-weight: 700; letter-spacing: -.5px; }
+  .screen-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .detail-header {
+    padding: 52px 16px 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .back-btn {
+    display: flex; align-items: center; gap: 3px;
+    background: none; border: none; color: var(--blue);
+    font-size: 17px; font-weight: 400; cursor: pointer; padding: 4px 0;
+  }
+  .back-btn svg { width: 20px; height: 20px; }
+
+  /* NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    height: calc(var(--nav-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--sep);
+    display: flex; align-items: flex-start; justify-content: space-around;
+    z-index: 50;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 7px; height: var(--nav-h); background: none; border: none; cursor: pointer;
+    color: var(--text3); transition: color .2s; -webkit-tap-highlight-color: transparent;
+  }
+  .nav-btn.active { color: var(--blue-mid); }
+  .nav-line {
+    width: 22px; height: 3px; border-radius: 2px; background: var(--blue-mid);
+    opacity: 0; transform: scaleX(.3); transition: opacity .22s ease, transform .22s ease;
+  }
+  .nav-btn.active .nav-line { opacity: 1; transform: scaleX(1); }
+  .nav-lbl { font-size: 13px; font-weight: 600; letter-spacing: .1px; }
+  .nav-btn.active .nav-lbl { font-weight: 700; }
+
+  /* ===== LAYOUT PC ===== */
+  .app-root { display: flex; flex-direction: column; height: 100%; }
+  .side { display: none; }
+  .side-brand {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 19px; font-weight: 700; letter-spacing: -.3px; color: var(--text);
+    padding: 2px 14px 6px;
+  }
+  .side-brand::before {
+    content: ''; width: 28px; height: 28px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(145deg, #2f80ed, #0a3a86);
+    box-shadow: 0 3px 10px -3px rgba(10,58,134,.55), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .side-eyebrow {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text3); padding: 18px 18px 8px;
+  }
+  .side-btn {
+    display: flex; align-items: center; text-align: left; background: none; border: none; cursor: pointer;
+    font-size: 14.5px; font-weight: 550; color: var(--text2);
+    padding: 11px 16px; border-radius: 11px; position: relative;
+    transition: background .18s var(--ease-out), color .18s var(--ease-out), transform .12s var(--ease-out);
+  }
+  .side-btn:hover { background: rgba(16,32,64,.045); color: var(--text); }
+  .side-btn:active { transform: scale(.98); }
+  .side-btn.active { background: rgba(31,111,235,.10); color: var(--blue-mid); font-weight: 700; }
+  .side-btn.active::before {
+    content: ''; position: absolute; left: 3px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 18px; border-radius: 2px; background: var(--blue-mid);
+  }
+  @media (min-width: 900px) {
+    html, body, #root { overflow: hidden; }
+    body { background: #eceef2; }
+    #root { max-width: 100%; }
+    .app-root { flex-direction: row; }
+    .side {
+      display: flex; flex-direction: column; gap: 2px;
+      width: 264px; flex-shrink: 0; height: 100%;
+      border-right: 1px solid rgba(16,32,64,.07); padding: 30px 14px;
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+    }
+    .app-stack { flex: 1; width: 100%; background: var(--bg); }
+    .bottom-nav { display: none; }
+    .screen-view {
+      padding-left: max(36px, calc((100% - 772px) / 2));
+      padding-right: max(36px, calc((100% - 772px) / 2));
+      padding-bottom: 60px;
+    }
+    .screen-header { padding: 46px 16px 16px; }
+    .screen-title { font-size: 30px; letter-spacing: -.6px; }
+    .detail-header { padding: 38px 16px 14px; }
+    .card-list-item {
+      border: 1px solid rgba(16,32,64,.06);
+      box-shadow: var(--shadow-md);
+      transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out);
+    }
+    .card-list-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary, .btn-secondary, .head-add { transition: transform .14s var(--ease-out), filter .14s var(--ease-out), background .15s var(--ease-out); }
+    .btn-primary:hover, .head-add:hover { filter: brightness(1.06); }
+  }
+  .btn-primary:active, .btn-secondary:active { transform: scale(.97); }
+
+  /* Header add button */
+  .head-add {
+    margin-top: 4px; width: 36px; height: 36px; border-radius: 50%;
+    background: var(--blue); color: #fff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,122,255,.35);
+    transition: transform .12s;
+  }
+  .head-add:active { transform: scale(.92); }
+  .head-add svg { width: 22px; height: 22px; }
+
+  /* CARD WIDGET (list) */
+  .card-list-item {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); margin: 0 16px 10px;
+    overflow: hidden; animation: fadeUp .3s ease both;
+    cursor: pointer; transition: transform .15s, box-shadow .15s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .card-flat {
+    margin: 0 16px 9px; border-radius: var(--radius);
+    padding: 13px 16px 13px; color: #fff; cursor: pointer;
+    box-shadow: var(--shadow); animation: fadeUp .3s ease both;
+    transition: transform .12s ease, filter .12s ease;
+    -webkit-user-select: none; user-select: none;
+  }
+  .card-flat:active { transform: scale(.985); filter: brightness(.96); }
+  .card-list-item:active { transform: scale(.985); box-shadow: 0 1px 8px rgba(0,0,0,.06); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* CC HEADER */
+  .cc-header {
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 15px 16px 13px;
+    color: #fff; position: relative; overflow: hidden;
+  }
+  .cc-name { font-size: 15px; font-weight: 700; }
+  .cc-chips { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .cc-chip { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; background: rgba(255,255,255,.2); }
+  .cc-amount { font-size: 27px; font-weight: 700; margin-top: 9px; letter-spacing: -.8px; }
+  .cc-amount-label { font-size: 11px; opacity: .7; margin-top: 1px; }
+  .cc-body { padding: 13px 16px 13px; }
+  .cc-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .cc-stat { display: flex; flex-direction: column; }
+  .cc-stat-val { font-size: 15px; font-weight: 600; }
+  .cc-stat-lbl { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .bar-wrap { margin: 11px 0 0; }
+  .bar-bg { background: var(--sep); border-radius: 4px; height: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+  .bar-labels { display: flex; justify-content: space-between; margin-top: 5px; }
+  .bar-labels span { font-size: 11px; color: var(--text3); }
+  .cc-days { display: flex; gap: 10px; margin-top: 8px; }
+  .cc-day-badge {
+    flex: 1; background: var(--bg); border-radius: var(--radius-sm);
+    padding: 8px 6px; text-align: center;
+  }
+  .cc-day-badge .num { font-size: 20px; font-weight: 700; }
+  .cc-day-badge .lbl { font-size: 10px; color: var(--text2); margin-top: 1px; }
+
+  /* DETAIL TABS */
+  .detail-tabs {
+    display: flex; margin: 4px 16px 0;
+    background: var(--bg); border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .detail-tab {
+    flex: 1; padding: 7px 0; border-radius: 8px;
+    font-size: 13px; font-weight: 600; border: none;
+    background: none; color: var(--text2); cursor: pointer;
+    transition: all .2s;
+  }
+  .detail-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+  /* EXPENSE ITEMS — compact */
+  .expense-item-sm {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; cursor: pointer;
+    transition: background .12s;
+  }
+  .expense-item-sm:active { background: var(--bg); }
+  .expense-icon-sm {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0; background: var(--bg);
+  }
+  .expense-info-sm { flex: 1; min-width: 0; }
+  .expense-desc-sm { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-meta-sm { font-size: 11px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .expense-amt-sm { font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .expense-amt-sm.paid { color: var(--text3); text-decoration: line-through; }
+
+  /* OLD expense items (kept for list view if any) */
+  .list-wrap { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin: 12px 16px; }
+
+  /* CHECK BUTTON */
+  .check-btn {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--sep);
+    background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s; flex-shrink: 0;
+  }
+  .check-btn.checked { background: var(--green); border-color: var(--green); }
+  .check-btn svg { width: 13px; height: 13px; color: #fff; }
+
+  /* MSI */
+  .msi-item { padding: 17px 18px; border-bottom: 1px solid var(--sep); }
+  .msi-report-btn { flex-shrink:0; font-size:12.5px; font-weight:600; color:var(--text); background:var(--card);
+    border:1px solid var(--sep); border-radius:999px; padding:7px 14px; cursor:pointer; transition:background .15s; }
+  .msi-report-btn:active { background:var(--bg); }
+  .msi-item:last-child { border-bottom: none; }
+  .msi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .msi-desc { font-size: 15px; font-weight: 500; }
+  .msi-total { font-size: 15px; font-weight: 600; color: var(--blue); }
+  .msi-meta { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .msi-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .msi-dot {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 2px solid var(--sep); background: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: var(--text2);
+    cursor: pointer; transition: all .2s; line-height: 1; text-align: center;
+  }
+  .msi-dot.paid { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .msi-dot.pre-paid { background: var(--text3); border-color: var(--text3); color: #fff; opacity: .7; }
+
+  /* CATEGORY CHART */
+  .cat-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px; border-bottom: 1px solid var(--sep);
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-emoji { font-size: 22px; width: 36px; text-align: center; flex-shrink: 0; }
+  .cat-info { flex: 1; }
+  .cat-name { font-size: 14px; font-weight: 500; }
+  .cat-bar-wrap { margin-top: 4px; }
+  .cat-amount { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+
+  /* MODAL / SHEET */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    z-index: 100; display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    width: 100%; max-width: 420px; margin: 0 auto;
+    background: var(--card); border-radius: 24px;
+    padding: 0 0 22px;
+    max-height: 88vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.28);
+    animation: popIn .26s cubic-bezier(.2,.9,.3,1.1);
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(.92) translateY(10px); } to { opacity: 1; transform: none; } }
+  .sheet-handle { display: none; }
+  .sheet-title { font-size: 17px; font-weight: 700; text-align: center; padding: 20px 20px 14px; }
+  .sheet-body { padding: 0 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; display: block; margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg); border: none; border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 16px; color: var(--text);
+    font-family: inherit; outline: none; -webkit-appearance: none; appearance: none;
+    transition: background .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { background: #e9e9ef; }
+  .field textarea { resize: none; min-height: 72px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; }
+  .sheet-actions { display: flex; gap: 10px; padding: 16px 20px 0; }
+  .btn-primary {
+    flex: 1; padding: 14px; border-radius: var(--radius-sm);
+    background: var(--blue); color: #fff;
+    font-size: 16px; font-weight: 600; border: none; cursor: pointer;
+  }
+  .btn-danger { padding: 14px; border-radius: var(--radius-sm); background: rgba(10,58,134,.10); color: var(--red); font-size: 16px; font-weight: 600; border: none; cursor: pointer; }
+  .btn-secondary { flex: 1; padding: 14px; border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 16px; font-weight: 600; border: none; cursor: pointer; }
+
+  /* TOGGLE */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg); border-radius: var(--radius-sm);
+    padding: 13px 14px; margin-bottom: 14px;
+  }
+  .toggle-label { font-size: 14px; font-weight: 500; flex: 1; padding-right: 12px; }
+  .toggle-label small { display: block; font-size: 11px; color: var(--text2); font-weight: 400; margin-top: 2px; }
+  .toggle-switch {
+    position: relative; width: 51px; height: 31px; flex-shrink: 0;
+    border-radius: 16px; background: #e5e5ea;
+    cursor: pointer; border: none; transition: background .25s;
+  }
+  .toggle-switch.on { background: var(--green); }
+  .toggle-knob {
+    position: absolute; top: 2px; left: 2px;
+    width: 27px; height: 27px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    transition: transform .25s cubic-bezier(.4,0,.2,1);
+  }
+  .toggle-switch.on .toggle-knob { transform: translateX(20px); }
+
+  /* COLOR PICKER */
+  .color-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+  .color-dot { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: transform .15s; }
+  .color-dot.selected { border-color: var(--text); transform: scale(1.15); }
+
+  /* GRADIENTS */
+  .grad-blue     { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
+  .grad-navy     { background: linear-gradient(145deg, #234da6, #0c1f57); }
+  .grad-skyblue  { background: linear-gradient(145deg, #38a8ec, #1670c0); }
+  .grad-cyan     { background: linear-gradient(145deg, #1fb6cf, #0e7a9c); }
+  .grad-teal     { background: linear-gradient(145deg, #16a99b, #0c6e72); }
+  .grad-indigo   { background: linear-gradient(145deg, #5560e0, #2f2f9e); }
+  .grad-purple   { background: linear-gradient(145deg, #7a5cd6, #4a2da0); }
+  .grad-steel    { background: linear-gradient(145deg, #6286b0, #3a567f); }
+  .grad-graphite { background: linear-gradient(145deg, #4a5570, #2a3146); }
+  .grad-black    { background: linear-gradient(145deg, #2b3753, #141a2c); }
+  /* (tonos cálidos retirados de la paleta; se conservan por compatibilidad) */
+  .grad-yellow  { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
+  .grad-red     { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
+  .grad-orange  { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
+  .grad-green   { background: linear-gradient(145deg, #16a99b, #0c6e72); }
+  .grad-pink    { background: linear-gradient(145deg, #7a5cd6, #4a2da0); }
+  .grad-gold    { background: linear-gradient(145deg, #6286b0, #3a567f); }
+  .grad-wine    { background: linear-gradient(145deg, #234da6, #0c1f57); }
+
+  /* DASHBOARD INICIO */
+  .home-grid { display:flex; flex-direction:column; gap:12px; margin:2px 16px 18px; }
+  .dash-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 18px; animation:fadeUp .3s ease both; }
+  .dash-stat { flex:1; }
+  @media (min-width:900px){
+    .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; grid-auto-flow:dense; align-items:start; margin:2px 0 24px; }
+    .dash-stats, .dash-donut, .dash-months { grid-column:1 / -1; }
+    .dash-card { padding:20px 22px; transition:box-shadow .2s var(--ease-out); }
+    .dash-stats .dash-stat div:first-child { font-size:24px; }
+  }
+
+  /* COMMITMENTS */
+  .month-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 16px; scrollbar-width: none; }
+  .month-tabs::-webkit-scrollbar { display: none; }
+  .month-tab { flex-shrink: 0; padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--text2); border: none; cursor: pointer; transition: all .2s; }
+  .month-tab.active { background: var(--blue); color: #fff; }
+  .commit-item { padding: 14px 16px; border-bottom: 1px solid var(--sep); }
+  .commit-item:last-child { border-bottom: none; }
+  .commit-top { display: flex; justify-content: space-between; align-items: center; }
+  .commit-desc { font-size: 15px; font-weight: 500; }
+  .commit-amount { font-size: 15px; font-weight: 600; }
+  .commit-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .summary-row { display: flex; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--sep); }
+  .summary-row span { font-size: 13px; color: var(--text2); }
+  .summary-row strong { font-size: 13px; font-weight: 700; }
+
+  .item-edit-btn { background: none; border: none; color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; padding: 3px 0; opacity: .7; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .empty .icon { font-size: 42px; margin-bottom: 8px; }
+  .empty p { font-size: 14px; }
+  select option { color: #000; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ─── CONSTANTS ──────────────────────────────────────────────────────────────
+const COLORS = [
+  { id:'blue',     cls:'grad-blue',     hex:'#3b82f6' },
+  { id:'navy',     cls:'grad-navy',     hex:'#234da6' },
+  { id:'skyblue',  cls:'grad-skyblue',  hex:'#38a8ec' },
+  { id:'cyan',     cls:'grad-cyan',     hex:'#1fb6cf' },
+  { id:'teal',     cls:'grad-teal',     hex:'#16a99b' },
+  { id:'indigo',   cls:'grad-indigo',   hex:'#5560e0' },
+  { id:'purple',   cls:'grad-purple',   hex:'#7a5cd6' },
+  { id:'steel',    cls:'grad-steel',    hex:'#6286b0' },
+  { id:'graphite', cls:'grad-graphite', hex:'#4a5570' },
+  { id:'black',    cls:'grad-black',    hex:'#2b3753' },
+];
+
+const CATS = [
+  '🛒 Supermercado','🍽️ Comida','⛽ Gasolina','🚗 Auto',
+  '🏥 Salud','🎬 Entretenimiento','👕 Ropa','🏠 Hogar',
+  '🔧 Servicios','✈️ Viajes','🎓 Educación','💊 Farmacia','💼 Negocio','📦 Otro',
+];
+
+const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const today = new Date();
+const currentMonth = today.getMonth();
+const currentYear  = today.getFullYear();
+const currentMK    = `${currentYear}-${String(currentMonth).padStart(2,'0')}`;
+
+const uid    = () => Math.random().toString(36).slice(2,10);
+const fmt    = n => new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);
+const monthKey = (y,m) => `${y}-${String(m).padStart(2,'0')}`;
+function daysUntil(day) {
+  const d = today.getDate();
+  if (day >= d) return day - d;
+  const next = new Date(today.getFullYear(), today.getMonth()+1, day);
+  return Math.round((next - today) / 86400000);
+}
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+function useStorage(key, init) {
+  const [val, setVal] = useState(() => {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init; } catch { return init; }
+  });
+  const set = useCallback(v => {
+    setVal(prev => {
+      const next = typeof v === 'function' ? v(prev) : v;
+      localStorage.setItem(key, JSON.stringify(next));
+      return next;
+    });
+  }, [key]);
+  return [val, set];
+}
+
+// ─── ICONS ───────────────────────────────────────────────────────────────────
+const IconCards = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/>
+  </svg>
+);
+const IconList = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+    <circle cx="3" cy="6" r="1" fill="currentColor"/><circle cx="3" cy="12" r="1" fill="currentColor"/><circle cx="3" cy="18" r="1" fill="currentColor"/>
+  </svg>
+);
+const IconCheck = () => (
+  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="2,6 5,9 10,3"/>
+  </svg>
+);
+const IconPlus = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+);
+const IconChevronLeft = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="15 18 9 12 15 6"/>
+  </svg>
+);
+const IconChevronRight = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="9 18 15 12 9 6"/>
+  </svg>
+);
+const IconHome = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+  </svg>
+);
+const IconCalendar = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4.5" width="18" height="16" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/>
+    <line x1="8" y1="2.5" x2="8" y2="6"/><line x1="16" y1="2.5" x2="16" y2="6"/>
+  </svg>
+);
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function CheckBtn({ checked, onToggle }) {
+  return (
+    <button className={`check-btn ${checked?'checked':''}`} onClick={e=>{e.stopPropagation();onToggle();}}>
+      {checked && <IconCheck/>}
+    </button>
+  );
+}
+
+function Toggle({ on, onToggle, label, sub }) {
+  return (
+    <div className="toggle-row">
+      <div className="toggle-label">
+        {label}
+        {sub && <small>{sub}</small>}
+      </div>
+      <button className={`toggle-switch ${on?'on':''}`} onClick={onToggle}>
+        <div className="toggle-knob"/>
+      </button>
+    </div>
+  );
+}
+
+function ProgressBar({ pct, color='var(--blue)' }) {
+  const w = Math.min(100, Math.max(0, pct));
+  const bg = w > 85 ? 'var(--red)' : w > 60 ? 'var(--orange)' : color;
+  return <div className="bar-bg"><div className="bar-fill" style={{width:`${w}%`,background:bg}}/></div>;
+}
+
+function ColorPicker({ value, onChange }) {
+  return (
+    <div className="color-picker">
+      {COLORS.map(c => (
+        <div key={c.id} className={`color-dot ${c.cls} ${value===c.id?'selected':''}`} onClick={()=>onChange(c.id)}/>
+      ))}
+    </div>
+  );
+}
+
+function Sheet({ title, onClose, children }) {
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet" onClick={e=>e.stopPropagation()}>
+        <div className="sheet-handle"/>
+        <div className="sheet-title">{title}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ─── FINANCIAL MODEL ─────────────────────────────────────────────────────────
+// card.available = exact bank balance entered by user. NEVER mutated.
+//
+// EXPENSES:
+//   toggle OFF + not paid  → bank hasn't charged yet → subtract
+//   toggle OFF + paid      → bank charged, credit freed → no adjustment (net 0 vs base)
+//   toggle ON  + any       → already in base → 0
+//
+// MSI:
+//   paidCount = cuotas pre-existing when user added the MSI (already in base available).
+//   extraPaid = paid.length - paidCount  (cuotas newly palomeaded AFTER adding)
+//   stillOwed = total - paid.length      (cuotas not yet palomeaded)
+//   → each extraPaid cuota adds back to available (bank charged, freed credit)
+//   → each stillOwed cuota subtracts from available (reserved future debt)
+//
+// IMPORTANT: if paidCount is missing (legacy data), treat ALL current paid[] as pre-existing
+//            so opening an old MSI doesn't suddenly move the available balance.
+
+function computeCardTotals(card, expenses, msis, payments=[]) {
+  const totalCredit = parseFloat(card.total)||0;
+  const extension   = parseFloat(card.extension)||0;
+  const baseAvail   = parseFloat(card.available)||0;
+
+  // ── Expense adjustment ──
+  // The toggle (alreadyDiscounted) only affects whether we subtract when NOT paid.
+  // Palomear (paid=true) ALWAYS frees credit — regardless of toggle.
+  //
+  //   alreadyDiscounted=false, paid=false  → bank hasn't charged yet   → subtract
+  //   alreadyDiscounted=false, paid=true   → bank charged, now settled  → +amount (cancel the subtract)
+  //   alreadyDiscounted=true,  paid=false  → bank already has it        → 0 (already in base)
+  //   alreadyDiscounted=true,  paid=true   → paid & settled             → +amount (credit freed)
+  //
+  // Simplified: paid=true always adds back. paid=false only subtracts if NOT already discounted.
+  let expAdj = 0;
+  expenses.forEach(e => {
+    const amount = parseFloat(e.amount)||0;
+    if (e.paid) {
+      expAdj += amount;          // paid: bank charged it AND user settled → credit freed → +
+    } else if (!e.alreadyDiscounted) {
+      expAdj -= amount;          // pending, bank hasn't charged yet → -
+    }
+    // alreadyDiscounted=true + not paid → 0 (already in base, still owed but bank tracks it)
+  });
+
+  // ── MSI adjustment ──
+  // baseAvail already reflects ALL pre-existing paid cuotas (paidCount) — bank took them.
+  // Only NEW cuotas palomeated AFTER adding the MSI to the app add credit back.
+  // newlyPaid = paid.length - paidCount  (cuotas ticked by user in the app)
+  let msiAdj = 0;
+  msis.forEach(m => {
+    const monthly   = parseFloat(m.monthly)||0;
+    const paidKeys  = m.paid||[];
+    const paidCount = m.paidCount !== undefined && m.paidCount !== ''
+      ? parseInt(m.paidCount)||0
+      : paidKeys.length; // legacy: treat all as pre-existing → no adjustment
+    const newlyPaid = Math.max(0, paidKeys.length - paidCount);
+    msiAdj += newlyPaid * monthly;
+  });
+
+  // ── Payments (abonos) ──
+  // Dinero que transferiste a la tarjeta: libera crédito (sube disponible)
+  // y baja tu total a pagar. No se ata a un gasto concreto.
+  const totalPayments = payments.reduce((a,p)=>a+(parseFloat(p.amount)||0),0);
+
+  const realAvail = baseAvail + expAdj + msiAdj + totalPayments;
+  const creditLine = totalCredit + extension;
+  const used    = creditLine - realAvail;
+  const usedPct = creditLine > 0 ? (used / creditLine) * 100 : 0;
+
+  // "Total a pagar": unpaid expenses + remaining MSI cuotas − pagos hechos
+  const unpaidExp = expenses.filter(e=>!e.paid).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const pendMsi   = msis.reduce((a,m)=>{
+    const stillOwed = (parseInt(m.total)||0) - (m.paid||[]).length;
+    return a + stillOwed * (parseFloat(m.monthly)||0);
+  },0);
+  const totalToPay = Math.max(0, unpaidExp + pendMsi - totalPayments);
+
+  // ── Cycle breakdown (expenses + MSI cuotas) ──
+  const expThisCycle = expenses.filter(e=>!e.paid && dueMonthsAway(e.date, card.cutDay, card.payDay) <= 0).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const expNextCycle = expenses.filter(e=>!e.paid && dueMonthsAway(e.date, card.cutDay, card.payDay) === 1).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const { thisCycleMsi, nextCycleMsi } = getMsiCycleAmounts(msis);
+
+  // Los pagos reducen primero lo del ciclo actual
+  const thisCycle = Math.max(0, (expThisCycle + thisCycleMsi) - totalPayments);
+
+  return { totalCredit, extension, realAvail, used, usedPct, totalToPay, totalPayments,
+    cutDays: daysUntil(parseInt(card.cutDay)||1),
+    payDays: daysUntil(parseInt(card.payDay)||15),
+    thisCycle,
+    nextCycle:  expNextCycle + nextCycleMsi,
+  };
+}
+
+// ─── CYCLE HELPER ────────────────────────────────────────────────────────────
+// Returns true if a date string falls AFTER the card's cut day (next billing cycle)
+function isNextCycle(dateStr, cutDay) {
+  if (!dateStr) return false;
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const expDate = new Date(y, m-1, d);
+  const cut = parseInt(cutDay)||1;
+  const cutThisMonth = new Date(today.getFullYear(), today.getMonth(), cut);
+  return expDate > cutThisMonth;
+}
+
+// Meses que faltan para PAGAR un gasto, según corte y pago de la tarjeta.
+// 0 = este mes (o atrasado), 1 = próximo mes, 2 = en dos meses...
+// Una compra hecha DESPUÉS del corte entra al siguiente estado de cuenta.
+// Si el día de pago cae ANTES que el de corte, ese estado se paga el mes siguiente al cierre.
+function dueMonthsAway(dateStr, cutDay, payDay) {
+  if (!dateStr) return 0;
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const C = parseInt(cutDay)||1, P = parseInt(payDay)||15;
+  let closeAbs = y*12 + (m-1);              // estado de cuenta que captura la compra
+  if (d > C) closeAbs += 1;                 // comprado después del corte → siguiente estado
+  const dueAbs = closeAbs + (P <= C ? 1 : 0); // si el pago < corte, se paga el mes siguiente
+  return dueAbs - (currentYear*12 + currentMonth);
+}
+// Meses que faltan para una cuota MSI (por su propio mes asignado).
+function msiMonthAway(yi, mi) {
+  return (yi*12 + mi) - (currentYear*12 + currentMonth);
+}
+
+// Returns the date string for a given cuota index of an MSI
+function msiCuotaDate(msi, index) {
+  const mi = (parseInt(msi.startMonth) + index) % 12;
+  const yi = parseInt(msi.startYear) + Math.floor((parseInt(msi.startMonth) + index) / 12);
+  // Use day 1 of that month as the billing date
+  return `${yi}-${String(mi+1).padStart(2,'0')}-01`;
+}
+
+// Returns { thisCycleMsi, nextCycleMsi } — unpaid cuotas grouped by current/next cycle
+function getMsiCycleAmounts(msis) {
+  let thisCycleMsi = 0, nextCycleMsi = 0;
+  msis.forEach(m => {
+    const total    = parseInt(m.total)||0;
+    const monthly  = parseFloat(m.monthly)||0;
+    const paidKeys = m.paid||[];
+    for (let i = 0; i < total; i++) {
+      const mi = (parseInt(m.startMonth)+i)%12;
+      const yi = parseInt(m.startYear)+Math.floor((parseInt(m.startMonth)+i)/12);
+      const mk = monthKey(yi,mi);
+      if (paidKeys.includes(mk)) continue; // already paid, skip
+      const away = msiMonthAway(yi, mi);
+      if (away <= 0) thisCycleMsi += monthly;       // este mes o atrasada
+      else if (away === 1) nextCycleMsi += monthly; // próximo mes
+    }
+  });
+  return { thisCycleMsi, nextCycleMsi };
+}
+
+// Próximos 2 meses a pagar de UNA tarjeta: cuotas MSI de ese mes + gastos cuyo pago real cae ahí
+function cardMonthsToPay(card, expenses, msis) {
+  const out = [];
+  for (let k=1;k<=2;k++){
+    const d  = new Date(currentYear, currentMonth+k, 1);
+    const mk = monthKey(d.getFullYear(), d.getMonth());
+    let amount = 0;
+    msis.forEach(m=>{
+      const total=parseInt(m.total)||0, monthly=parseFloat(m.monthly)||0, paid=m.paid||[];
+      for (let i=0;i<total;i++){
+        const mi=(parseInt(m.startMonth)+i)%12;
+        const yi=parseInt(m.startYear)+Math.floor((parseInt(m.startMonth)+i)/12);
+        const cuotaMk=monthKey(yi,mi);
+        if (cuotaMk===mk && !paid.includes(cuotaMk)) amount += monthly;
+      }
+    });
+    amount += expenses
+      .filter(e=>!e.paid && dueMonthsAway(e.date, card.cutDay, card.payDay) === k)
+      .reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+    out.push({ label: MONTHS[d.getMonth()], year: d.getFullYear(), amount });
+  }
+  return out;
+}
+
+function CardListItem({ card, expenses, msis, payments, onClick }) {
+  const colorInfo = COLORS.find(c=>c.id===card.color)||COLORS[0];
+  const { totalToPay, thisCycle } = computeCardTotals(card, expenses, msis, payments);
+  return (
+    <div onClick={onClick} className={`card-flat ${colorInfo.cls}`}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <div className="cc-name">{card.name||'Sin nombre'}</div>
+        <span style={{opacity:.65,width:18,height:18,display:'flex',flexShrink:0}}><IconChevronRight/></span>
+      </div>
+      <div className="cc-chips" style={{marginTop:5}}>
+        <span className="cc-chip">{expenses.length} gastos</span>
+        {msis.length>0 && <span className="cc-chip">{msis.length} MSI</span>}
+      </div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',marginTop:10}}>
+        <div>
+          <div style={{fontSize:24,fontWeight:700,letterSpacing:-.8,lineHeight:1.05}}>{fmt(thisCycle)}</div>
+          <div style={{fontSize:11,opacity:.8,marginTop:2}}>A pagar este mes</div>
+        </div>
+        <div style={{textAlign:'right'}}>
+          <div style={{fontSize:15,fontWeight:600,opacity:.92,letterSpacing:-.3}}>{fmt(totalToPay)}</div>
+          <div style={{fontSize:10,opacity:.65,marginTop:2}}>Deuda total</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── DETAIL: EXPENSES TAB ────────────────────────────────────────────────────
+function fmtDateLabel(dateStr) {
+  if (!dateStr) return '';
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m-1, d);
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diff = Math.round((todayMid - new Date(y,m-1,d)) / 86400000);
+  if (diff === 0) return 'Hoy';
+  if (diff === 1) return 'Ayer';
+  return date.toLocaleDateString('es-MX',{day:'numeric',month:'short',year: y!==now.getFullYear()?'numeric':undefined}).toUpperCase();
+}
+
+function ExpensesTab({ expenses, cutDay, payDay, onToggle, onEdit }) {
+  const thisCycleExp = expenses.filter(e => dueMonthsAway(e.date, cutDay, payDay) <= 0);
+  const nextCycleExp = expenses.filter(e => dueMonthsAway(e.date, cutDay, payDay) >= 1);
+
+  const pendThis = thisCycleExp.filter(e=>!e.paid).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const pendNext = nextCycleExp.filter(e=>!e.paid).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+  const paidAmt  = expenses.filter(e=>e.paid).reduce((a,e)=>a+(parseFloat(e.amount)||0),0);
+
+  // Group ALL expenses by date, newest first
+  const sorted = [...expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const groups = [];
+  sorted.forEach(exp => {
+    const d = exp.date||'';
+    const last = groups[groups.length-1];
+    if (last && last.date===d) last.items.push(exp);
+    else groups.push({ date:d, items:[exp] });
+  });
+
+  return (
+    <>
+      {/* ── Summary ── */}
+      <div style={{margin:'2px 16px 10px',background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',padding:'12px 16px',display:'flex',alignItems:'center'}}>
+        <div style={{flex:1}}>
+          <div style={{fontSize:17,fontWeight:600,letterSpacing:-.3,color:pendThis>0?'var(--red)':'var(--text)'}}>{fmt(pendThis)}</div>
+          <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Este ciclo</div>
+        </div>
+        {pendNext > 0 && (
+          <>
+            <div style={{width:1,alignSelf:'stretch',background:'var(--sep)'}}/>
+            <div style={{flex:1,paddingLeft:14}}>
+              <div style={{fontSize:17,fontWeight:600,letterSpacing:-.3,color:'var(--blue)'}}>{fmt(pendNext)}</div>
+              <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Sig. ciclo</div>
+            </div>
+          </>
+        )}
+        <div style={{width:1,alignSelf:'stretch',background:'var(--sep)'}}/>
+        <div style={{flex:1,paddingLeft:14}}>
+          <div style={{fontSize:17,fontWeight:600,letterSpacing:-.3,color:'var(--green)'}}>{fmt(paidAmt)}</div>
+          <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Pagado</div>
+        </div>
+      </div>
+      <div style={{fontSize:11,color:'var(--text3)',margin:'-2px 18px 8px'}}>Solo gastos. El total con MSI está arriba en “A pagar por mes”.</div>
+
+      {/* ── Grouped list ── */}
+      {expenses.length === 0
+        ? <div className="empty"><div className="icon">🧾</div><p>Sin gastos. Toca + Gasto para agregar.</p></div>
+        : groups.map(group => {
+          const groupIsNext = dueMonthsAway(group.date, cutDay, payDay) >= 1;
+          return (
+            <div key={group.date} style={{marginBottom:4}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,padding:'8px 20px 5px'}}>
+                <span style={{fontSize:12,fontWeight:600,color:'var(--text3)',letterSpacing:.3,textTransform:'uppercase'}}>
+                  {fmtDateLabel(group.date)}
+                </span>
+                {groupIsNext && (
+                  <span style={{fontSize:10,fontWeight:700,color:'var(--blue)',background:'rgba(0,122,255,.1)',padding:'1px 7px',borderRadius:20}}>
+                    Sig. ciclo
+                  </span>
+                )}
+              </div>
+              <div className="list-wrap" style={{margin:'0 16px'}}>
+                {group.items.map((exp,idx) => (
+                  <div key={exp.id} className="expense-item-sm"
+                    style={{borderBottom: idx<group.items.length-1?'1px solid var(--sep)':'none'}}
+                    onClick={()=>onEdit(exp)}>
+                    <div className="expense-icon-sm">{exp.cat.split(' ')[0]}</div>
+                    <div className="expense-info-sm">
+                      <div className="expense-desc-sm">{exp.desc}</div>
+                      <div className="expense-meta-sm">
+                        {exp.cat.split(' ').slice(1).join(' ')}
+                        {exp.note ? <> · <em>{exp.note}</em></> : null}
+                      </div>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
+                      <span className={`expense-amt-sm ${exp.paid?'paid':''}`}>{fmt(exp.amount)}</span>
+                      <CheckBtn checked={exp.paid} onToggle={()=>onToggle(exp.id)}/>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })
+      }
+    </>
+  );
+}
+
+// ─── DETAIL: MSI TAB ─────────────────────────────────────────────────────────
+function MsiTab({ msis, onTogglePaid, onEdit }) {
+  if (!msis.length) return (
+    <div className="empty"><div className="icon">📅</div><p>Sin MSI. Toca + para agregar.</p></div>
+  );
+  return (
+    <div className="list-wrap">
+      {msis.map(item => {
+        const total     = parseInt(item.total)||0;
+        const monthly   = parseFloat(item.monthly)||0;
+        const paidKeys  = item.paid||[];
+        const paidCount = parseInt(item.paidCount)||0; // pre-existing cuotas
+        const pct       = total>0?(paidKeys.length/total)*100:0;
+        const remaining = total - paidKeys.length;
+        const months    = Array.from({length:total},(_,i)=>{
+          const mi = (parseInt(item.startMonth)+i)%12;
+          const yi = parseInt(item.startYear)+Math.floor((parseInt(item.startMonth)+i)/12);
+          return { num: i+1, key: monthKey(yi,mi), isPre: i < paidCount };
+        });
+        const sM = parseInt(item.startMonth)||0, sY = parseInt(item.startYear)||currentYear;
+        const eIdx = Math.max(0,total-1);
+        const eMi = (sM+eIdx)%12, eYi = sY+Math.floor((sM+eIdx)/12);
+        const rangeLabel = `${MONTHS[sM]} ${sY} – ${MONTHS[eMi]} ${eYi}`;
+        const paidAmount = paidKeys.length*monthly;
+        return (
+          <div key={item.id} className="msi-item">
+            {/* Título + acción */}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:17,fontWeight:700,letterSpacing:-.3}}>{item.desc}</div>
+                <div style={{fontSize:12.5,color:'var(--text3)',marginTop:2}}>{rangeLabel} · {fmt(monthly)}/mes</div>
+              </div>
+              <button className="msi-report-btn" onClick={()=>onEdit(item)}>
+                {remaining===0 ? '✓ Pagado' : 'Editar'}
+              </button>
+            </div>
+
+            {/* Monto pagado de total */}
+            <div style={{display:'flex',alignItems:'baseline',gap:8,margin:'14px 0 12px'}}>
+              <span style={{fontSize:30,fontWeight:800,letterSpacing:-1,color:'var(--text)'}}>{fmt(paidAmount)}</span>
+              <span style={{fontSize:14,fontWeight:500,color:'var(--text3)'}}>de {fmt(total*monthly)}</span>
+            </div>
+
+            {/* Barra segmentada (una por cuota, toca para marcar) */}
+            <div style={{display:'flex',gap:4}}>
+              {months.map((m)=>{
+                const isPaid = paidKeys.includes(m.key);
+                const locked = isPaid; // ya pagada (confirmada) → no se desmarca con toque
+                return (
+                  <button key={m.num} onClick={locked?undefined:()=>onTogglePaid(item.id,m.key)}
+                    title={locked?`Cuota ${m.num} · pagada (bloqueada)`:`Cuota ${m.num} · toca para marcar pagada`}
+                    style={{flex:1,height:12,borderRadius:6,border:'none',cursor:locked?'default':'pointer',padding:0,
+                      background: isPaid?'var(--green)':'rgba(47,128,237,.18)',
+                      transition:'background .2s'}}/>
+                );
+              })}
+            </div>
+
+            {/* Pendiente */}
+            {remaining > 0 && (
+              <div style={{fontSize:12.5,color:'var(--text2)',marginTop:11}}>
+                Quedan <strong style={{color:'var(--text)'}}>{remaining} cuotas</strong> · {fmt(remaining*monthly)} pendiente
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── DETAIL: CATEGORIES TAB ──────────────────────────────────────────────────
+function CategoriesTab({ expenses }) {
+  const data = useMemo(()=>{
+    const map = {};
+    expenses.forEach(e=>{
+      const k = e.cat; const a = parseFloat(e.amount)||0;
+      map[k] = (map[k]||0) + a;
+    });
+    return Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  }, [expenses]);
+  const max = data.length ? data[0][1] : 1;
+  if (!data.length) return <div className="empty"><div className="icon">📊</div><p>Sin datos de categorías</p></div>;
+  return (
+    <div className="list-wrap">
+      {data.map(([cat,amt])=>(
+        <div key={cat} className="cat-row">
+          <div className="cat-emoji">{cat.split(' ')[0]}</div>
+          <div className="cat-info">
+            <div className="cat-name">{cat.split(' ').slice(1).join(' ')}</div>
+            <div className="cat-bar-wrap">
+              <ProgressBar pct={(amt/max)*100} color="var(--blue)"/>
+            </div>
+          </div>
+          <div className="cat-amount">{fmt(amt)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── DETAIL: PAYMENTS TAB ────────────────────────────────────────────────────
+function PaymentsTab({ payments, onEdit }) {
+  if (!payments.length) return (
+    <div className="empty"><div className="icon">💸</div><p>Sin pagos. Toca + Pago para registrar un abono a la tarjeta.</p></div>
+  );
+  const total  = payments.reduce((a,p)=>a+(parseFloat(p.amount)||0),0);
+  const sorted = [...payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return (
+    <>
+      <div style={{margin:'2px 16px 10px',background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',padding:'12px 16px'}}>
+        <div style={{fontSize:17,fontWeight:600,letterSpacing:-.3,color:'var(--green)'}}>{fmt(total)}</div>
+        <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Total abonado</div>
+      </div>
+      <div className="list-wrap" style={{margin:'0 16px'}}>
+        {sorted.map((p,idx)=>(
+          <div key={p.id} className="expense-item-sm"
+            style={{borderBottom: idx<sorted.length-1?'1px solid var(--sep)':'none'}}
+            onClick={()=>onEdit(p)}>
+            <div className="expense-icon-sm" style={{background:'rgba(47,128,237,.12)'}}>💸</div>
+            <div className="expense-info-sm">
+              <div className="expense-desc-sm">Pago{p.note?` · ${p.note}`:''}</div>
+              <div className="expense-meta-sm">{fmtDateLabel(p.date)}</div>
+            </div>
+            <span className="expense-amt-sm" style={{color:'var(--green)'}}>+{fmt(p.amount)}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ─── CARD DETAIL SCREEN ──────────────────────────────────────────────────────
+function CardDetail({ card, expenses, msis, payments, onBack, onEditCard,
+    onToggleExpense, onEditExpense, onAddExpense,
+    onToggleMsiPaid, onEditMsi, onAddMsi,
+    onEditPayment, onAddPayment }) {
+  const [activeTab, setActiveTab] = useState('gastos');
+  const colorInfo = COLORS.find(c=>c.id===card.color)||COLORS[0];
+  const { realAvail, usedPct, totalToPay, cutDays, payDays, totalCredit, extension, thisCycle } = computeCardTotals(card, expenses, msis, payments);
+  // A pagar por mes (este mes + próximos 2), gastos + MSI
+  const nextMonths = cardMonthsToPay(card, expenses, msis);
+  const detailMonths = [
+    { label:'Este mes', amount: thisCycle, current:true },
+    ...nextMonths.map(m=>({ label:m.label, amount:m.amount, current:false })),
+  ];
+
+  const handleAdd = () => {
+    if (activeTab === 'gastos') onAddExpense(card.id);
+    else if (activeTab === 'msi') onAddMsi(card.id);
+    else if (activeTab === 'pagos') onAddPayment(card.id);
+  };
+
+  return (
+    <div className="screen-view slide-in" style={{paddingBottom:'calc(var(--nav-h) + var(--safe-bottom) + 32px)'}}>
+
+      {/* Header nav */}
+      <div className="detail-header">
+        <button className="back-btn" onClick={onBack}><IconChevronLeft/>Tarjetas</button>
+        <div style={{flex:1}}/>
+        <button style={{background:'none',border:'none',color:'var(--blue)',fontSize:14,fontWeight:600,cursor:'pointer'}} onClick={()=>onEditCard(card)}>Editar</button>
+      </div>
+
+      {/* Card gradient banner */}
+      <div style={{margin:'0 16px 10px'}}>
+        <div className={`cc-header ${colorInfo.cls}`} style={{borderRadius:'var(--radius)'}}>
+          <div className="cc-name">{card.name||'Sin nombre'}</div>
+          <div className="cc-chips">
+            <span className="cc-chip">{expenses.length} gastos</span>
+            {msis.length>0&&<span className="cc-chip">{msis.length} MSI</span>}
+          </div>
+          <div className="cc-amount">{fmt(totalToPay)}</div>
+          <div className="cc-amount-label">Total a Pagar</div>
+        </div>
+      </div>
+
+      {/* Stats card */}
+      <div style={{background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',margin:'0 16px 10px',padding:'14px 16px'}}>
+        <div className="cc-row">
+          <div className="cc-stat">
+            <span className="cc-stat-val">{fmt(realAvail)}</span>
+            <span className="cc-stat-lbl">Disponible</span>
+          </div>
+          <div className="cc-stat" style={{alignItems:'flex-end'}}>
+            <span className="cc-stat-val">{fmt(totalCredit+extension)}</span>
+            <span className="cc-stat-lbl">Crédito Total</span>
+          </div>
+        </div>
+        <div className="bar-wrap">
+          <ProgressBar pct={usedPct}/>
+          <div className="bar-labels"><span>{Math.round(usedPct)}% utilizado</span></div>
+        </div>
+        <div style={{display:'flex',gap:28,marginTop:12,paddingTop:11,borderTop:'1px solid var(--sep)'}}>
+          <div>
+            <div style={{fontSize:15,fontWeight:600,letterSpacing:-.2,color:cutDays<=5?'var(--red)':cutDays<=10?'var(--orange)':'var(--text)'}}>
+              {cutDays}<span style={{fontSize:11,fontWeight:500,color:'var(--text3)'}}>d</span>
+            </div>
+            <div style={{fontSize:11,color:'var(--text3)',marginTop:1}}>Días para el corte</div>
+          </div>
+          <div>
+            <div style={{fontSize:15,fontWeight:600,letterSpacing:-.2,color:payDays<=3?'var(--red)':payDays<=7?'var(--orange)':'var(--text)'}}>
+              {payDays}<span style={{fontSize:11,fontWeight:500,color:'var(--text3)'}}>d</span>
+            </div>
+            <div style={{fontSize:11,color:'var(--text3)',marginTop:1}}>Días para el pago</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── A pagar por mes (gastos + MSI) ── */}
+      <div style={{background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',margin:'0 16px 10px',padding:'14px 16px 8px'}}>
+        <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6,marginBottom:2}}>
+          A pagar por mes <span style={{fontWeight:500,textTransform:'none',letterSpacing:0}}>· gastos + MSI</span>
+        </div>
+        {detailMonths.map((m,i)=>(
+          <div key={i} style={{
+            display:'flex',justifyContent:'space-between',alignItems:'center',
+            padding:'9px 0',
+            borderTop: i>0 ? '1px solid var(--sep)' : 'none',
+          }}>
+            <span style={{fontSize:15,fontWeight:m.current?700:500,color:'var(--text)'}}>{m.label}</span>
+            <span style={{fontSize:16,fontWeight:m.current?700:600,letterSpacing:-.3,color: m.current ? 'var(--blue)' : (m.amount>0?'var(--text)':'var(--text3)')}}>
+              {fmt(m.amount)}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Tabs + inline add button ── */}
+      <div style={{
+        background:'var(--card)',
+        borderBottom:'1px solid var(--sep)',
+        display:'flex', alignItems:'center',
+        padding:'0 4px',
+        position:'sticky', top:0, zIndex:10,
+        boxShadow:'0 1px 0 var(--sep)',
+      }}>
+        {['gastos','msi','pagos','categorias'].map(t=>(
+          <button key={t} onClick={()=>setActiveTab(t)} style={{
+            flex:1, padding:'13px 0', border:'none', background:'none', cursor:'pointer',
+            fontSize:14, fontWeight: activeTab===t ? 700 : 500,
+            color: activeTab===t ? 'var(--text)' : 'var(--text2)',
+            borderBottom: activeTab===t ? '2px solid var(--blue)' : '2px solid transparent',
+            transition:'all .15s', marginBottom:-1,
+          }}>
+            {t==='gastos'?'Gastos':t==='msi'?'MSI':t==='pagos'?'Pagos':'Cat.'}
+          </button>
+        ))}
+        {activeTab !== 'categorias' && (
+          <button onClick={handleAdd} style={{
+            background:'var(--blue)', color:'#fff', border:'none',
+            borderRadius:10, padding:'7px 14px', margin:'0 8px',
+            fontSize:13, fontWeight:700, cursor:'pointer', flexShrink:0,
+            display:'flex', alignItems:'center', gap:5,
+            boxShadow:'0 2px 8px rgba(0,122,255,.3)',
+          }}>
+            <span style={{fontSize:17,lineHeight:1,marginTop:-1}}>+</span>
+            {activeTab==='gastos'?'Gasto':activeTab==='msi'?'MSI':'Pago'}
+          </button>
+        )}
+      </div>
+
+      {/* Tab Content */}
+      <div style={{marginTop:8}}>
+        {activeTab==='gastos'     && <ExpensesTab expenses={expenses} cutDay={card.cutDay} payDay={card.payDay} onToggle={onToggleExpense} onEdit={exp=>onEditExpense(exp,card.id)}/>}
+        {activeTab==='msi'        && <MsiTab msis={msis} onTogglePaid={onToggleMsiPaid} onEdit={item=>onEditMsi(item,card.id)}/>}
+        {activeTab==='pagos'      && <PaymentsTab payments={payments} onEdit={p=>onEditPayment(p,card.id)}/>}
+        {activeTab==='categorias' && <CategoriesTab expenses={expenses}/>}
+      </div>
+    </div>
+  );
+}
+
+// ─── FORMS ───────────────────────────────────────────────────────────────────
+function CardForm({ initial, onSave, onDelete, onClose }) {
+  const toStr = v => (v===0||v==='0') ? '' : (v||'');
+  const blank = { name:'', total:'', extension:'', available:'', cutDay:'', payDay:'', color:'blue' };
+  const [f, setF] = useState(initial
+    ? {...initial, total:toStr(initial.total), extension:toStr(initial.extension),
+        available:toStr(initial.available), cutDay:toStr(initial.cutDay), payDay:toStr(initial.payDay)}
+    : blank);
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  return (
+    <Sheet title={initial?'Editar Tarjeta':'Nueva Tarjeta'} onClose={onClose}>
+      <div className="sheet-body">
+        <div className="field"><label>Nombre</label><input value={f.name} onChange={set('name')} placeholder="ej. HSBC Platinum"/></div>
+        <div className="field-row">
+          <div className="field"><label>Crédito Total</label><input type="number" value={f.total} onChange={set('total')} placeholder="0" inputMode="decimal"/></div>
+          <div className="field"><label>Extensión</label><input type="number" value={f.extension} onChange={set('extension')} placeholder="0" inputMode="decimal"/></div>
+        </div>
+        <div className="field"><label>Disponible Actual</label><input type="number" value={f.available} onChange={set('available')} placeholder="0" inputMode="decimal"/></div>
+        <div className="field-row">
+          <div className="field"><label>Día de Corte</label><input type="number" min="1" max="31" value={f.cutDay} onChange={set('cutDay')} placeholder="1" inputMode="numeric"/></div>
+          <div className="field"><label>Día de Pago</label><input type="number" min="1" max="31" value={f.payDay} onChange={set('payDay')} placeholder="15" inputMode="numeric"/></div>
+        </div>
+        <div className="field"><label>Color</label><ColorPicker value={f.color} onChange={v=>setF(p=>({...p,color:v}))}/></div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>onDelete(initial.id)}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{if(f.name){onSave(f);onClose();}}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function ExpenseForm({ initial, cutDay, payDay, onSave, onDelete, onClose }) {
+  const blank = {
+    desc:'', amount:'', cat:CATS[CATS.length-1], date:today.toISOString().slice(0,10),
+    note:'', paid:false, alreadyDiscounted:false
+  };
+  const [f, setF] = useState(initial
+    ? {...initial, amount: initial.amount===0?'':initial.amount}
+    : {...blank});
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  const away = dueMonthsAway(f.date, cutDay, payDay);
+  const dueD = new Date(currentYear, currentMonth + Math.max(0,away), 1);
+  const dueLabel = away<=0 ? 'este mes' : `${MONTHS[dueD.getMonth()]}${dueD.getFullYear()!==currentYear?` '${String(dueD.getFullYear()).slice(2)}`:''}`;
+
+  return (
+    <Sheet title={initial?'Editar Gasto':'Nuevo Gasto'} onClose={onClose}>
+      <div className="sheet-body">
+        <div className="field"><label>Descripción</label><input value={f.desc} onChange={set('desc')} placeholder="ej. Amazon, Netflix…"/></div>
+        <div className="field"><label>Monto</label><input type="number" value={f.amount} onChange={set('amount')} placeholder="0.00" inputMode="decimal"/></div>
+        <div className="field"><label>Categoría</label>
+          <select value={f.cat} onChange={set('cat')}>
+            {CATS.map(c=><option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label>Fecha</label>
+          <input type="date" value={f.date} onChange={set('date')}/>
+          {away>=1 && (
+            <div style={{
+              marginTop:8, padding:'8px 12px', borderRadius:8,
+              background:'rgba(0,122,255,.08)', color:'var(--blue)',
+              fontSize:12, fontWeight:600, display:'flex', alignItems:'center', gap:6,
+            }}>
+              📅 Este gasto se paga en {dueLabel} (corte {cutDay}, pago {payDay})
+            </div>
+          )}
+        </div>
+        <div className="field"><label>Nota</label><textarea value={f.note} onChange={set('note')} placeholder="Notas opcionales…"/></div>
+
+        {/* TOGGLE */}
+        <div style={{marginBottom:14}}>
+          <div style={{fontSize:12,fontWeight:600,color:'var(--text2)',textTransform:'uppercase',letterSpacing:.4,marginBottom:6}}>
+            ¿Ya está descontado de tu saldo disponible?
+          </div>
+          <Toggle
+            on={f.alreadyDiscounted}
+            onToggle={()=>setF(p=>({...p,alreadyDiscounted:!p.alreadyDiscounted}))}
+            label={f.alreadyDiscounted ? 'Sí, el banco ya lo descontó' : 'No, réstalo de mi disponible'}
+            sub={f.alreadyDiscounted
+              ? 'Actívalo si el banco ya lo restó de tu crédito disponible y no quieres contarlo dos veces'
+              : 'Actívalo si el banco ya lo restó de tu crédito disponible y no quieres contarlo dos veces'}
+          />
+        </div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>{onDelete(initial.id);onClose();}}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{if(f.desc){onSave(f);onClose();}}}>Agregar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function MsiForm({ initial, onSave, onDelete, onClose }) {
+  const blank = {
+    desc:'', monthly:'', total:'', startMonth:currentMonth, startYear:currentYear,
+    paid:[], paidCount:''
+  };
+  const [f, setF] = useState(initial
+    ? { ...initial,
+        monthly: initial.monthly===0?'':initial.monthly,
+        total:   initial.total===0?'':initial.total,
+        paidCount: '' }
+    : blank);
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+
+  const totalNum  = parseInt(f.total)||0;
+  const paidNum   = Math.min(parseInt(f.paidCount)||0, totalNum);
+  const isEditing = !!initial;
+  // Vista previa: primera y última cuota según fecha de inicio
+  const sMv = parseInt(f.startMonth)||0, sYv = parseInt(f.startYear)||currentYear;
+  const lastIdx = Math.max(0, totalNum-1);
+  const lMi = (sMv+lastIdx)%12, lYi = sYv + Math.floor((sMv+lastIdx)/12);
+  const datePreview = totalNum>0
+    ? `Primera cuota: ${MONTHS[sMv]} ${sYv}  ·  Última: ${MONTHS[lMi]} ${lYi}`
+    : '';
+
+  return (
+    <Sheet title={initial?'Editar MSI':'Nuevo MSI / Diferido'} onClose={onClose}>
+      <div className="sheet-body">
+        <div className="field"><label>Descripción</label>
+          <input value={f.desc} onChange={set('desc')} placeholder="ej. MacBook 12 MSI"/>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Cuota Mensual ($)</label>
+            <input type="number" value={f.monthly} onChange={set('monthly')} placeholder="0.00" inputMode="decimal"/>
+          </div>
+          <div className="field"><label>Núm. de Cuotas</label>
+            <input type="number" min="1" max="60" value={f.total} onChange={set('total')} placeholder="12" inputMode="numeric"/>
+          </div>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Mes Inicio</label>
+            <select value={f.startMonth} onChange={set('startMonth')}>
+              {MONTHS.map((m,i)=><option key={i} value={i}>{m}</option>)}
+            </select>
+          </div>
+          <div className="field"><label>Año</label>
+            <input type="number" min="2020" max="2035" value={f.startYear} onChange={set('startYear')}/>
+          </div>
+        </div>
+        {datePreview && (
+          <div style={{display:'flex',gap:8,alignItems:'center',background:'rgba(0,122,255,.06)',borderRadius:'var(--radius-sm)',padding:'9px 13px',marginBottom:14,fontSize:12.5,color:'var(--text2)',marginTop:-2}}>
+            📅 {datePreview}
+          </div>
+        )}
+
+        {/* Only show paidCount when creating new */}
+        {!isEditing && (
+          <div className="field">
+            <label>¿Cuántas cuotas ya pagaste?</label>
+            <input type="number" min="0" max={totalNum||60} value={f.paidCount}
+              onChange={set('paidCount')} placeholder="0 si empiezas desde cero"
+              inputMode="numeric"/>
+            {paidNum > 0 && totalNum > 0 && (
+              <div style={{fontSize:12,color:'var(--blue)',marginTop:5,padding:'6px 0'}}>
+                Las cuotas 1–{paidNum} se marcarán como pagadas automáticamente
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Info note — no toggle needed, bank always reflects MSI fully */}
+        <div style={{
+          background:'rgba(0,122,255,.06)', borderRadius:'var(--radius-sm)',
+          padding:'10px 14px', marginBottom:14,
+          fontSize:13, color:'var(--text2)', lineHeight:1.4,
+        }}>
+          💡 El banco ya descontó el crédito completo del MSI. Cada cuota que palomees como pagada libera ese crédito en tu disponible.
+        </div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>{onDelete(initial.id);onClose();}}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{
+          if (!f.desc || !f.monthly) return;
+          const keyAt = (i)=>{
+            const mi=(parseInt(f.startMonth)+i)%12;
+            const yi=(parseInt(f.startYear)||currentYear)+Math.floor((parseInt(f.startMonth)+i)/12);
+            return monthKey(yi,mi);
+          };
+          // nº de cuotas pagadas: al crear = lo capturado; al editar = lo que ya tenía
+          const paidN = isEditing
+            ? Math.min((parseInt(initial.paidCount)|| (initial.paid? initial.paid.length:0)), totalNum)
+            : paidNum;
+          // Regenera las pagadas desde la fecha de inicio (mantiene consistencia si cambian las fechas)
+          const prePaid = Array.from({length: Math.max(0,paidN)}, (_,i)=>keyAt(i));
+          onSave({...f, paid: prePaid, paidCount: paidN});
+          onClose();
+        }}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function CommitForm({ initial, onSave, onDelete, onClose }) {
+  const blank = { desc:'', amount:'', cat:CATS[8], day:1, month:currentMonth, year:currentYear, repeat:1, paidMonths:[] };
+  const [f, setF] = useState(initial ? {...initial, amount: initial.amount===0?'':initial.amount} : blank);
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  const dateVal = `${f.year||currentYear}-${String((parseInt(f.month)||0)+1).padStart(2,'0')}-${String(parseInt(f.day)||1).padStart(2,'0')}`;
+  const setDate = e => { if(!e.target.value) return; const [Y,M,D]=e.target.value.split('-').map(Number); setF(p=>({...p, year:Y, month:M-1, day:D})); };
+  return (
+    <Sheet title={initial?'Editar Pago':'Nuevo Pago'} onClose={onClose}>
+      <div className="sheet-body">
+        <div className="field"><label>Descripción</label><input value={f.desc} onChange={set('desc')} placeholder="ej. Netflix, Renta…"/></div>
+        <div className="field"><label>Monto</label><input type="number" value={f.amount} onChange={set('amount')} placeholder="0.00" inputMode="decimal"/></div>
+        <div className="field"><label>Categoría</label>
+          <select value={f.cat} onChange={set('cat')}>{CATS.map(c=><option key={c}>{c}</option>)}</select>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Fecha de cobro</label><input type="date" value={dateVal} onChange={setDate}/></div>
+          <div className="field"><label>Repetir (meses)</label><input type="number" min="1" max="120" value={f.repeat} onChange={set('repeat')}/></div>
+        </div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>{onDelete(initial.id);onClose();}}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{if(f.desc){onSave(f);onClose();}}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function IncomeEvtForm({ initial, onSave, onDelete, onClose }) {
+  const blank = { desc:'', amount:'', day:1, month:currentMonth, year:currentYear, repeat:120, receivedMonths:[] };
+  const [f, setF] = useState(initial ? {...initial, amount: initial.amount===0?'':initial.amount} : blank);
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  const recurring = (parseInt(f.repeat)||1) > 1;
+  const dateVal = `${f.year||currentYear}-${String((parseInt(f.month)||0)+1).padStart(2,'0')}-${String(parseInt(f.day)||1).padStart(2,'0')}`;
+  const setDate = e => { if(!e.target.value) return; const [Y,M,D]=e.target.value.split('-').map(Number); setF(p=>({...p, year:Y, month:M-1, day:D})); };
+  return (
+    <Sheet title={initial?'Editar Ingreso':'Nuevo Ingreso'} onClose={onClose}>
+      <div className="sheet-body">
+        <div style={{background:'rgba(47,128,237,.10)',borderRadius:'var(--radius-sm)',padding:'10px 14px',marginBottom:14,fontSize:13,color:'var(--text2)',lineHeight:1.4}}>
+          💵 Registra cuándo entra dinero (salario, negocio). Aparece en el calendario y lo marcas como recibido con el ✓.
+        </div>
+        <div className="field"><label>Descripción</label><input value={f.desc} onChange={set('desc')} placeholder="ej. Salario, Pago negocio…"/></div>
+        <div className="field"><label>Monto</label><input type="number" value={f.amount} onChange={set('amount')} placeholder="0.00" inputMode="decimal"/></div>
+        <div className="field-row">
+          <div className="field"><label>Fecha que entra</label><input type="date" value={dateVal} onChange={setDate}/></div>
+          <div className="field"><label>¿Cada cuándo?</label>
+            <select value={recurring?'monthly':'once'} onChange={e=>setF(p=>({...p, repeat:e.target.value==='monthly'?120:1}))}>
+              <option value="monthly">Cada mes</option>
+              <option value="once">Una vez</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>{onDelete(initial.id);onClose();}}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{if(f.desc){onSave(f);onClose();}}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function AddChooser({ onPick, onClose }) {
+  const opt = { width:'100%', textAlign:'left', background:'var(--bg)', border:'1px solid var(--sep)',
+    borderRadius:'var(--radius-sm)', padding:'15px 16px', cursor:'pointer', marginBottom:10 };
+  return (
+    <Sheet title="¿Qué quieres agregar?" onClose={onClose}>
+      <div className="sheet-body">
+        <button style={opt} onClick={()=>onPick('pago')}>
+          <div style={{fontSize:15.5,fontWeight:700,color:'var(--text)'}}>Pago fijo</div>
+          <div style={{fontSize:12.5,color:'var(--text3)',marginTop:2}}>Renta, suscripción, préstamo…</div>
+        </button>
+        <button style={{...opt,marginBottom:0}} onClick={()=>onPick('ingreso')}>
+          <div style={{fontSize:15.5,fontWeight:700,color:'var(--blue-mid)'}}>Ingreso</div>
+          <div style={{fontSize:12.5,color:'var(--text3)',marginTop:2}}>Salario, dinero del negocio…</div>
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ─── PAYMENT FORM ─────────────────────────────────────────────────────────────
+function PaymentForm({ initial, onSave, onDelete, onClose }) {
+  const blank = { amount:'', date:today.toISOString().slice(0,10), note:'' };
+  const [f, setF] = useState(initial
+    ? {...initial, amount: initial.amount===0?'':initial.amount}
+    : {...blank});
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  return (
+    <Sheet title={initial?'Editar Pago':'Registrar Pago'} onClose={onClose}>
+      <div className="sheet-body">
+        <div style={{
+          background:'rgba(47,128,237,.10)', borderRadius:'var(--radius-sm)',
+          padding:'10px 14px', marginBottom:14,
+          fontSize:13, color:'var(--text2)', lineHeight:1.4,
+        }}>
+          💸 Registra el dinero que transferiste a la tarjeta. Se resta de tu <strong>total a pagar</strong> y se suma a tu <strong>crédito disponible</strong>.
+        </div>
+        <div className="field"><label>Monto del pago</label>
+          <input type="number" value={f.amount} onChange={set('amount')} placeholder="0.00" inputMode="decimal"/>
+        </div>
+        <div className="field"><label>Fecha</label>
+          <input type="date" value={f.date} onChange={set('date')}/>
+        </div>
+        <div className="field"><label>Nota</label>
+          <textarea value={f.note} onChange={set('note')} placeholder="ej. Abono parcial, pago de la semana…"/>
+        </div>
+      </div>
+      <div className="sheet-actions">
+        {initial && <button className="btn-danger" onClick={()=>{onDelete(initial.id);onClose();}}>Eliminar</button>}
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{if(parseFloat(f.amount)>0){onSave(f);onClose();}}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ─── CASH FORM (dinero disponible) ────────────────────────────────────────────
+function IncomeForm({ initial, onSave, onClose }) {
+  const [v, setV] = useState(initial && parseFloat(initial)>0 ? String(initial) : '');
+  return (
+    <Sheet title="Ingreso del mes" onClose={onClose}>
+      <div className="sheet-body">
+        <div style={{
+          background:'rgba(47,128,237,.10)', borderRadius:'var(--radius-sm)',
+          padding:'10px 14px', marginBottom:14, fontSize:13, color:'var(--text2)', lineHeight:1.4,
+        }}>
+          💰 Pon cuánto dinero recibes este mes (sueldo, ingresos). La app calculará si te alcanza para todo lo que pagas.
+        </div>
+        <div className="field"><label>¿Cuánto recibes este mes?</label>
+          <input type="number" value={v} onChange={e=>setV(e.target.value)} placeholder="0.00" inputMode="decimal"/>
+        </div>
+      </div>
+      <div className="sheet-actions">
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{onSave(v);onClose();}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function CashForm({ initial, onSave, onClose }) {
+  const [v, setV] = useState(initial && parseFloat(initial)>0 ? String(initial) : '');
+  return (
+    <Sheet title="Dinero disponible" onClose={onClose}>
+      <div className="sheet-body">
+        <div style={{
+          background:'rgba(47,128,237,.10)', borderRadius:'var(--radius-sm)',
+          padding:'10px 14px', marginBottom:14, fontSize:13, color:'var(--text2)', lineHeight:1.4,
+        }}>
+          💵 Pon cuánto dinero tienes ahorita para pagar. La app te dirá si te alcanza para lo de este mes.
+        </div>
+        <div className="field"><label>¿Cuánto dinero tienes?</label>
+          <input type="number" value={v} onChange={e=>setV(e.target.value)} placeholder="0.00" inputMode="decimal"/>
+        </div>
+      </div>
+      <div className="sheet-actions">
+        <button className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button className="btn-primary" onClick={()=>{onSave(v);onClose();}}>Guardar</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ─── HOME SUMMARY (todas las tarjetas) ────────────────────────────────────────
+// ─── DONUT (gasto por categoría) ──────────────────────────────────────────────
+function Donut({ data, size=128, stroke=20 }) {
+  const total = data.reduce((a,d)=>a+d.value,0) || 1;
+  const r=(size-stroke)/2, c=2*Math.PI*r;
+  let acc=0;
+  return (
+    <svg width={size} height={size} style={{transform:'rotate(-90deg)'}}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--sep)" strokeWidth={stroke}/>
+      {data.map((d,i)=>{
+        const len=c*(d.value/total), gap=c-len, off=-acc; acc+=len;
+        return <circle key={i} cx={size/2} cy={size/2} r={r} fill="none" stroke={d.color} strokeWidth={stroke}
+          strokeDasharray={`${len} ${gap}`} strokeDashoffset={off}
+          style={{transition:'stroke-dasharray .6s ease'}}/>;
+      })}
+    </svg>
+  );
+}
+
+function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, income, expenses, msis, commits, onEditCash, onEditIncome }) {
+  const cashVal = parseFloat(cash)||0;
+  const incomeVal = parseFloat(income)||0;
+  const proj = cashVal + incomeVal - thisMonth;
+  const diff = cashVal - thisMonth;
+  const [selCat, setSelCat] = useState(null);
+  // Tonos de azul, uno por cargo/categoría
+  const PALETTE = ['#08306b','#0b4f9c','#1565c0','#1e88e5','#3f9bf2','#64b5f6','#90caf9','#bbdefb'];
+  const { catData, catItems } = (()=>{
+    const map = {}, items = {};
+    const add = (k,v,desc)=>{ if(v>0){ map[k]=(map[k]||0)+v; (items[k]=items[k]||[]).push({desc:desc||k, amount:v}); } };
+    (expenses||[]).forEach(e=> add(e.cat||'📦 Otro', parseFloat(e.amount)||0, e.desc||'Gasto'));
+    (msis||[]).forEach(m=>{
+      const t=parseInt(m.total)||0, mo=parseFloat(m.monthly)||0, p=(m.paid||[]).length;
+      add('📅 Meses sin intereses', Math.max(0,t-p)*mo, m.desc||'MSI');
+    });
+    const curMK = monthKey(currentYear, currentMonth);
+    (commits||[]).forEach(c=>{
+      const sm = monthKey(parseInt(c.year), parseInt(c.month));
+      const mths = parseInt(c.repeat)||1;
+      const end = new Date(parseInt(c.year), parseInt(c.month)+mths-1, 1);
+      const endMK = monthKey(end.getFullYear(), end.getMonth());
+      if (sm<=curMK && curMK<=endMK && !((c.paidMonths||[]).includes(curMK))) add(c.cat||'📦 Otro', parseFloat(c.amount)||0, c.desc||'Pago');
+    });
+    let arr = Object.entries(map).map(([label,value])=>({label,value})).filter(d=>d.value>0).sort((a,b)=>b.value-a.value);
+    const top = arr.slice(0,6), rest = arr.slice(6);
+    if (rest.length) {
+      const otrosItems = rest.flatMap(d=>items[d.label]||[]);
+      top.push({ label:'➕ Otras categorías', value: rest.reduce((a,d)=>a+d.value,0) });
+      items['➕ Otras categorías'] = otrosItems;
+    }
+    return { catData: top.map((d,i)=>({ ...d, color: PALETTE[i%PALETTE.length] })), catItems: items };
+  })();
+  const catTotal = catData.reduce((a,d)=>a+d.value,0);
+    return (
+    <div className="home-grid">
+
+      {/* Dinero disponible */}
+      <section className="dash-card dash-cash" onClick={onEditCash} style={{cursor:'pointer'}}>
+        <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6}}>Dinero disponible</div>
+        {cashVal>0
+          ? <>
+              <div style={{fontSize:33,fontWeight:700,letterSpacing:-1,marginTop:3,color:'var(--text)'}}>{fmt(cashVal)}</div>
+              <div style={{fontSize:12,marginTop:1,color: diff>=0?'var(--green)':'var(--red)'}}>
+                {diff>=0 ? `Te alcanza para este mes · sobran ${fmt(diff)}` : `Te faltan ${fmt(-diff)} para este mes`}
+              </div>
+            </>
+          : <div style={{fontSize:15,color:'var(--blue-mid)',marginTop:4}}>Toca para poner cuánto dinero tienes</div>}
+      </section>
+
+      {/* Métricas */}
+      <section className="dash-card dash-stats">
+        <div style={{display:'flex',gap:18}}>
+          <div className="dash-stat">
+            <div style={{fontSize:20,fontWeight:700,letterSpacing:-.4}}>{fmt(thisMonth)}</div>
+            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Este mes</div>
+          </div>
+          <div className="dash-stat">
+            <div style={{fontSize:18,fontWeight:600,letterSpacing:-.3}}>{fmt(grandTotal)}</div>
+            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Deuda total</div>
+          </div>
+          <div className="dash-stat">
+            <div style={{fontSize:18,fontWeight:600,letterSpacing:-.3,color:'var(--blue)'}}>{fmt(weekly)}</div>
+            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Por semana</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Gastos por categoría (dona) */}
+      {catTotal>0 && (
+        <section className="dash-card dash-donut">
+          <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6,marginBottom:10}}>Gastos por categoría · toca para ver detalle</div>
+          <div style={{display:'flex',alignItems:'center',gap:16}}>
+            <div style={{position:'relative',width:128,height:128,flexShrink:0}}>
+              <Donut data={catData} size={128} stroke={20}/>
+              <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
+                <div style={{fontSize:15,fontWeight:700,letterSpacing:-.3}}>{fmt(catTotal)}</div>
+                <div style={{fontSize:10,color:'var(--text3)',marginTop:1}}>total</div>
+              </div>
+            </div>
+            <div style={{flex:1,minWidth:0}}>
+              {catData.map(d=>(
+                <div key={d.label} onClick={()=>setSelCat(selCat===d.label?null:d.label)}
+                  style={{display:'flex',alignItems:'center',gap:8,padding:'5px 0',cursor:'pointer',
+                    opacity: selCat&&selCat!==d.label?.45:1, transition:'opacity .15s'}}>
+                  <span style={{width:9,height:9,borderRadius:3,background:d.color,flexShrink:0}}/>
+                  <span style={{fontSize:13,color:'var(--text)',flex:1,minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{d.label.split(' ').slice(1).join(' ')||d.label}</span>
+                  <span style={{fontSize:12.5,fontWeight:600,color:'var(--text2)'}}>{Math.round(d.value/catTotal*100)}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          {selCat && catItems[selCat] && (
+            <div style={{marginTop:12,paddingTop:12,borderTop:'1px solid var(--sep)'}}>
+              <div style={{fontSize:12.5,fontWeight:700,color:'var(--text)',marginBottom:8}}>{selCat}</div>
+              {catItems[selCat].slice().sort((a,b)=>b.amount-a.amount).map((it,idx)=>(
+                <div key={idx} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'5px 0'}}>
+                  <span style={{fontSize:13.5,color:'var(--text)',flex:1,minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',paddingRight:10}}>{it.desc}</span>
+                  <span style={{fontSize:13.5,fontWeight:600}}>{fmt(it.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Próximos pagos */}
+      <section className="dash-card dash-upcoming">
+        <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6,marginBottom:upcoming&&upcoming.length?6:4}}>Próximos pagos</div>
+        {upcoming && upcoming.length>0
+          ? upcoming.map((p,i)=>(
+              <div key={p.id} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 0',borderTop: i>0 ? '1px solid var(--sep)' : 'none'}}>
+                {p.isCommit
+                  ? <span style={{width:18,textAlign:'center',fontSize:15,flexShrink:0}}>{p.emoji}</span>
+                  : <span style={{width:9,height:9,borderRadius:'50%',background:p.hex,flexShrink:0}}/>}
+                <span style={{fontSize:14,fontWeight:600,color:'var(--text)',flex:1,minWidth:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.name}</span>
+                <span style={{fontSize:15,fontWeight:600,letterSpacing:-.2}}>{fmt(p.amount)}</span>
+                <div style={{minWidth:62,textAlign:'right'}}>
+                  <div style={{fontSize:13,fontWeight:600,color:p.days<=3?'var(--red)':p.days<=7?'var(--orange)':'var(--text)'}}>
+                    {p.date.getDate()} {MONTHS[p.date.getMonth()]}
+                  </div>
+                  <div style={{fontSize:11,color:'var(--text3)',marginTop:1}}>
+                    {p.days===0?'hoy':p.days===1?'mañana':`en ${p.days} días`}
+                  </div>
+                </div>
+              </div>
+            ))
+          : <div style={{fontSize:13,color:'var(--text3)',padding:'2px 0 4px'}}>Sin pagos próximos</div>}
+      </section>
+
+      {/* A pagar por mes */}
+      {months && months.length>0 && (
+        <section className="dash-card dash-months">
+          <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6,marginBottom:4}}>A pagar por mes · todas</div>
+          {months.map((m,i)=>(
+            <div key={m.mk} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'8px 0',borderTop: i>0 ? '1px solid var(--sep)' : 'none'}}>
+              <span style={{fontSize:14,color:'var(--text)'}}>
+                {m.label}{m.year!==currentYear ? ` '${String(m.year).slice(2)}` : ''}
+              </span>
+              <span style={{fontSize:15,fontWeight:600,letterSpacing:-.2,color: m.amount>0?'var(--text)':'var(--text3)'}}>
+                {fmt(m.amount)}
+              </span>
+            </div>
+          ))}
+        </section>
+      )}
+
+    </div>
+  );
+}
+
+// ─── COMMITMENTS SCREEN ───────────────────────────────────────────────────────
+function CommitmentsScreen({ commits, cards, expenses, msis, payments, incomes, onEdit, onEditIncome, onTogglePaid, onToggleReceived, selMonth, setSelMonth }) {
+  const [selDay, setSelDay] = useState(null);
+  const [y, mIdx] = selMonth.split('-').map(Number); // mIdx 0-based
+  const daysInMonth = new Date(y, mIdx+1, 0).getDate();
+  const offset = (new Date(y, mIdx, 1).getDay()+6)%7; // semana inicia lunes
+  const isCurMonth = selMonth === monthKey(currentYear, currentMonth);
+  const todayD = today.getDate();
+  const k = (y*12 + mIdx) - (currentYear*12 + currentMonth);
+
+  const fmtK = n => n>=1000 ? `$${(n/1000).toFixed(1)}k` : `$${Math.round(n)}`;
+  const activeIn = (sm, mths) => {
+    const endDate = new Date(parseInt(sm.split('-')[0]), parseInt(sm.split('-')[1])+(parseInt(mths)||1)-1, 1);
+    const endMK = monthKey(endDate.getFullYear(), endDate.getMonth());
+    return sm<=selMonth && selMonth<=endMK;
+  };
+
+  const activeCommits = commits.filter(c=> activeIn(monthKey(parseInt(c.year),parseInt(c.month)), c.repeat));
+  const activeIncomes = (incomes||[]).filter(c=> activeIn(monthKey(parseInt(c.year),parseInt(c.month)), c.repeat));
+
+  function cardAmountForMonth(cd){
+    let amt=0;
+    (msis||[]).filter(m=>m.cardId===cd.id).forEach(m=>{
+      const total=parseInt(m.total)||0, monthly=parseFloat(m.monthly)||0, paid=m.paid||[];
+      for(let i=0;i<total;i++){
+        const mi=(parseInt(m.startMonth)+i)%12;
+        const yi=(parseInt(m.startYear)||currentYear)+Math.floor((parseInt(m.startMonth)+i)/12);
+        const ck=monthKey(yi,mi);
+        if(ck===selMonth && !paid.includes(ck)) amt+=monthly;
+      }
+    });
+    (expenses||[]).filter(e=>e.cardId===cd.id && !e.paid).forEach(e=>{
+      if(dueMonthsAway(e.date, cd.cutDay, cd.payDay)===k) amt+=parseFloat(e.amount)||0;
+    });
+    return amt;
+  }
+
+  // Salidas: pagos fijos + pago de cada tarjeta
+  const dues = [];
+  activeCommits.forEach(c=>dues.push({
+    day: Math.min(daysInMonth, parseInt(c.day)||1), kind:'commit', label:c.desc,
+    sub:(c.cat||'').split(' ').slice(1).join(' ')||'Pago fijo', amount:parseFloat(c.amount)||0,
+    paid:(c.paidMonths||[]).includes(selMonth), ref:c,
+  }));
+  (cards||[]).forEach(cd=>dues.push({
+    day: Math.min(daysInMonth, parseInt(cd.payDay)||1), kind:'card',
+    label:`Pago ${cd.name||'tarjeta'}`, sub:'Día de pago', amount: cardAmountForMonth(cd), ref:cd,
+  }));
+  // Entradas: ingresos
+  const ins = [];
+  activeIncomes.forEach(c=>ins.push({
+    day: Math.min(daysInMonth, parseInt(c.day)||1), kind:'income', label:c.desc,
+    sub:'Ingreso', amount:parseFloat(c.amount)||0,
+    received:(c.receivedMonths||[]).includes(selMonth), ref:c,
+  }));
+
+  const dayPay = {}, dayInc = {};
+  dues.forEach(d=>{ const v=(d.kind==='commit'&&d.paid)?0:(d.amount||0); dayPay[d.day]=(dayPay[d.day]||0)+v; });
+  ins.forEach(d=>{ dayInc[d.day]=(dayInc[d.day]||0)+(d.amount||0); });
+  const activeDays = new Set([...dues.map(d=>d.day), ...ins.map(d=>d.day)]);
+
+  const navMonth = delta => { const d=new Date(y, mIdx+delta, 1); setSelMonth(monthKey(d.getFullYear(), d.getMonth())); setSelDay(null); };
+  const all = [...dues, ...ins];
+  const shown = (selDay ? all.filter(d=>d.day===selDay) : all).slice().sort((a,b)=> a.day-b.day || (a.kind==='income'?1:-1));
+  const payTotal = dues.reduce((a,d)=> a + ((d.kind==='commit'&&d.paid)?0:(d.amount||0)), 0);
+  const incTotal = ins.reduce((a,d)=> a + (d.amount||0), 0);
+
+  const cells=[]; for(let i=0;i<offset;i++)cells.push(null); for(let d=1;d<=daysInMonth;d++)cells.push(d);
+  const iconBtn = { width:38,height:38,borderRadius:'50%',border:'1px solid var(--sep)',background:'var(--card)',
+    display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',color:'var(--blue-mid)' };
+
+  return (
+    <div style={{padding:'0 16px 16px'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'2px 0 16px'}}>
+        <button onClick={()=>navMonth(-1)} style={iconBtn}><span style={{width:18,height:18,display:'flex'}}><IconChevronLeft/></span></button>
+        <div style={{fontSize:18,fontWeight:700,letterSpacing:-.3}}>{MONTHS[mIdx]} {y}</div>
+        <button onClick={()=>navMonth(1)} style={iconBtn}><span style={{width:18,height:18,display:'flex'}}><IconChevronRight/></span></button>
+      </div>
+
+      <div style={{background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',padding:'16px'}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:4,marginBottom:8}}>
+          {['L','M','M','J','V','S','D'].map((w,i)=><div key={i} style={{textAlign:'center',fontSize:11,fontWeight:700,color:'var(--text3)',letterSpacing:.3}}>{w}</div>)}
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:4}}>
+          {cells.map((d,i)=>{
+            if (d===null) return <div key={i}/>;
+            const has = activeDays.has(d);
+            const p = dayPay[d]||0, inc = dayInc[d]||0;
+            const isToday = isCurMonth && d===todayD;
+            const isSel = selDay===d;
+            return (
+              <button key={i} onClick={()=> has ? setSelDay(isSel?null:d) : setSelDay(null)}
+                style={{aspectRatio:'1',minHeight:46,border:'none',borderRadius:12,padding:'4px 0',
+                  cursor: has?'pointer':'default',
+                  background: isSel?'var(--blue-mid)': isToday?'rgba(31,111,235,.12)':'transparent',
+                  color: isSel?'#fff':'var(--text)',
+                  display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:1,
+                  fontSize:15, fontWeight:(isToday||isSel)?700:500, transition:'background .15s var(--ease-out)'}}>
+                <span>{d}</span>
+                {p>0 && <span style={{fontSize:10,fontWeight:700,lineHeight:1.1,color:isSel?'rgba(255,255,255,.92)':'var(--blue-mid)'}}>{fmtK(p)}</span>}
+                {inc>0 && <span style={{fontSize:10,fontWeight:700,lineHeight:1.1,color:isSel?'rgba(255,255,255,.85)':'var(--orange)'}}>+{fmtK(inc)}</span>}
+                {has && p===0 && inc===0 && <span style={{width:5,height:5,borderRadius:'50%',background:isSel?'#fff':'rgba(31,111,235,.45)'}}/>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{display:'flex',gap:18,alignItems:'center',justifyContent:'center',marginTop:11,fontSize:11.5,color:'var(--text3)'}}>
+        <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:7,height:7,borderRadius:'50%',background:'var(--blue-mid)'}}/>Pago</span>
+        <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:7,height:7,borderRadius:'50%',background:'var(--orange)'}}/>Ingreso</span>
+      </div>
+
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',margin:'18px 2px 10px'}}>
+        <div style={{fontSize:13,fontWeight:700,color:'var(--text2)',textTransform:'uppercase',letterSpacing:.4}}>{selDay?`Día ${selDay}`:'Movimientos del mes'}</div>
+        {selDay && <button onClick={()=>setSelDay(null)} style={{fontSize:12.5,color:'var(--blue-mid)',background:'none',border:'none',cursor:'pointer',fontWeight:600}}>Ver todos</button>}
+      </div>
+
+      {shown.length===0
+        ? <div className="empty"><div className="icon">📅</div><p>{selDay?'Nada este día':'Sin movimientos este mes'}</p></div>
+        : <div style={{background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',overflow:'hidden'}}>
+            {shown.map((it,idx)=>{
+              const isInc = it.kind==='income';
+              const done = isInc ? it.received : it.paid;
+              const urgent = !isInc && isCurMonth && it.day>=todayD && (it.day-todayD)<=3 && (it.kind==='card'||!it.paid);
+              const editable = it.kind==='commit' || isInc;
+              return (
+                <div key={idx} style={{display:'flex',alignItems:'center',gap:12,padding:'14px 16px',borderTop:idx>0?'1px solid var(--sep)':'none'}}>
+                  <div style={{width:42,height:42,borderRadius:13,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',
+                    background: urgent?'var(--blue-mid)': isInc?'rgba(90,143,214,.16)':'rgba(31,111,235,.10)'}}>
+                    <span style={{fontSize:15,fontWeight:700,color: urgent?'#fff': isInc?'var(--orange)':'var(--blue-mid)'}}>{it.day}</span>
+                  </div>
+                  <div style={{flex:1,minWidth:0,cursor:editable?'pointer':'default'}}
+                    onClick={editable?()=> (isInc?onEditIncome(it.ref):onEdit(it.ref)) :undefined}>
+                    <div style={{fontSize:15,fontWeight:600,opacity:done?.45:1,textDecoration:done?'line-through':'none',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{it.label}</div>
+                    <div style={{fontSize:12,color:'var(--text3)',marginTop:1}}>{it.sub}{urgent?' · vence pronto':''}</div>
+                  </div>
+                  <span style={{fontSize:15,fontWeight:700,opacity:done?.45:1,color:isInc?'var(--orange)':'var(--text)'}}>{isInc?'+':''}{fmt(it.amount||0)}</span>
+                  {isInc
+                    ? <CheckBtn checked={it.received} onToggle={()=>onToggleReceived(it.ref.id, selMonth)}/>
+                    : it.kind==='commit'
+                      ? <CheckBtn checked={it.paid} onToggle={()=>onTogglePaid(it.ref.id, selMonth)}/>
+                      : <span style={{fontSize:10.5,color:'var(--text3)',border:'1px solid var(--sep)',borderRadius:6,padding:'2px 7px'}}>pago</span>}
+                </div>
+              );
+            })}
+          </div>}
+
+      <div style={{marginTop:16,background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',overflow:'hidden'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'14px 16px'}}>
+          <span style={{fontSize:14,fontWeight:600,color:'var(--text2)'}}>Total a pagar este mes</span>
+          <strong style={{fontSize:18,color:'var(--blue-mid)',letterSpacing:-.3}}>{fmt(payTotal)}</strong>
+        </div>
+        {incTotal>0 && (
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'14px 16px',borderTop:'1px solid var(--sep)'}}>
+            <span style={{fontSize:14,fontWeight:600,color:'var(--text2)'}}>Ingresos del mes</span>
+            <strong style={{fontSize:18,color:'var(--orange)',letterSpacing:-.3}}>+{fmt(incTotal)}</strong>
+          </div>
+        )}
+      </div>
+      <div style={{fontSize:11.5,color:'var(--text3)',marginTop:10,padding:'0 4px',lineHeight:1.4}}>
+        Toca un pago o ingreso para editarlo · el ✓ marca pagado / recibido · toca + arriba para agregar.
+      </div>
+    </div>
+  );
+}
+
+// ─── APP ─────────────────────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab]           = useState('home');
+  const [detailCard, setDetail] = useState(null); // card obj | null
+  const [cards, setCards]       = useStorage('fp_cards', []);
+  const [expenses, setExpenses] = useStorage('fp_expenses', []);
+  const [msis, setMsis]         = useStorage('fp_msis', []);
+  const [payments, setPayments] = useStorage('fp_payments', []);
+  const [commits, setCommits]   = useStorage('fp_commits', []);
+  const [incomes, setIncomes]   = useStorage('fp_incomes', []);
+  const [cash, setCash]         = useStorage('fp_cash', '');
+  const [income, setIncome]     = useStorage('fp_income', '');
+
+  const [cardModal,   setCardModal]   = useState(null);
+  const [expModal,    setExpModal]    = useState(null);
+  const [msiModal,    setMsiModal]    = useState(null);
+  const [payModal,    setPayModal]    = useState(null);
+  const [commitModal, setCommitModal] = useState(null);
+  const [incomeEvtModal, setIncomeEvtModal] = useState(null);
+  const [addChooser,  setAddChooser]  = useState(false);
+  const [cashModal,   setCashModal]   = useState(false);
+  const [incomeModal, setIncomeModal] = useState(false);
+  const [selMonth,    setSelMonth]    = useState(currentMK);
+
+  // ── Card CRUD ──
+  const saveCard = c => {
+    if (c.id) setCards(p=>p.map(x=>x.id===c.id?{...c}:x));
+    else setCards(p=>[...p,{...c,id:uid()}]);
+  };
+  const deleteCard = id => {
+    setCards(p=>p.filter(x=>x.id!==id));
+    setExpenses(p=>p.filter(x=>x.cardId!==id));
+    setMsis(p=>p.filter(x=>x.cardId!==id));
+    setPayments(p=>p.filter(x=>x.cardId!==id));
+    setCardModal(null);
+    setDetail(null);
+  };
+
+  // ── Expense CRUD ── (card.available is NEVER touched — everything is derived)
+  const saveExpense = (f, cardId) => {
+    if (f.id) setExpenses(p=>p.map(x=>x.id===f.id?{...f,cardId}:x));
+    else setExpenses(p=>[...p,{...f,id:uid(),cardId,paid:false}]);
+  };
+  const deleteExpense = id => setExpenses(p=>p.filter(x=>x.id!==id));
+  const toggleExpense = id => setExpenses(p=>p.map(x=>x.id===id?{...x,paid:!x.paid}:x));
+
+  // ── MSI CRUD ── (card.available is NEVER touched — everything is derived)
+  const saveMsi = (f, cardId) => {
+    if (f.id) setMsis(p=>p.map(x=>x.id===f.id?{...f,cardId}:x));
+    else setMsis(p=>[...p,{...f,id:uid(),cardId}]);
+  };
+  const deleteMsi = id => setMsis(p=>p.filter(x=>x.id!==id));
+  const toggleMsiPaid = (id, mk) => {
+    setMsis(p=>p.map(x=>{
+      if(x.id!==id) return x;
+      const paid=[...(x.paid||[])];
+      const nowPaid = !paid.includes(mk);
+      return {...x, paid: nowPaid ? [...paid,mk] : paid.filter(k=>k!==mk)};
+    }));
+  };
+
+  // ── Payment CRUD ── (abonos a la tarjeta — suben disponible, bajan deuda)
+  const savePayment = (f, cardId) => {
+    if (f.id) setPayments(p=>p.map(x=>x.id===f.id?{...f,cardId}:x));
+    else setPayments(p=>[...p,{...f,id:uid(),cardId}]);
+  };
+  const deletePayment = id => setPayments(p=>p.filter(x=>x.id!==id));
+
+  // ── Commitments CRUD ──
+  const saveCommit = f => {
+    if(f.id) setCommits(p=>p.map(x=>x.id===f.id?{...f}:x));
+    else setCommits(p=>[...p,{...f,id:uid(),paidMonths:[]}]);
+  };
+  const deleteCommit = id => { setCommits(p=>p.filter(x=>x.id!==id)); setCommitModal(null); };
+  const toggleCommitPaid = (id,mk) => setCommits(p=>p.map(x=>{
+    if(x.id!==id) return x;
+    const pm=x.paidMonths||[];
+    return {...x,paidMonths:pm.includes(mk)?pm.filter(k=>k!==mk):[...pm,mk]};
+  }));
+
+  // ── Incomes (ingresos) CRUD ──
+  const saveIncome2 = f => {
+    if(f.id) setIncomes(p=>p.map(x=>x.id===f.id?{...f}:x));
+    else setIncomes(p=>[...p,{...f,id:uid(),receivedMonths:[]}]);
+  };
+  const deleteIncome2 = id => { setIncomes(p=>p.filter(x=>x.id!==id)); setIncomeEvtModal(null); };
+  const toggleIncomeReceived = (id,mk) => setIncomes(p=>p.map(x=>{
+    if(x.id!==id) return x;
+    const rm=x.receivedMonths||[];
+    return {...x,receivedMonths:rm.includes(mk)?rm.filter(k=>k!==mk):[...rm,mk]};
+  }));
+
+  // ── FAB — only for list screens ──
+  const handleFab = () => {
+    if (tab==='cards') setCardModal('new');
+    else setAddChooser(true);
+  };
+
+  const showDetail = detailCard !== null;
+
+  // ── Totales del inicio (todas las tarjetas) ──
+  const homeTotals = useMemo(()=>{
+    let grandTotal=0, thisMonth=0;
+    cards.forEach(c=>{
+      const t = computeCardTotals(
+        c,
+        expenses.filter(e=>e.cardId===c.id),
+        msis.filter(m=>m.cardId===c.id),
+        payments.filter(p=>p.cardId===c.id)
+      );
+      grandTotal += t.totalToPay;
+      thisMonth  += t.thisCycle;
+    });
+    // Pagos fijos activos este mes y no pagados → suman a "Este mes" (no a la deuda total)
+    const curMK = monthKey(currentYear, currentMonth);
+    commits.forEach(c=>{
+      const sm = monthKey(parseInt(c.year), parseInt(c.month));
+      const mths = parseInt(c.repeat)||1;
+      const end = new Date(parseInt(c.year), parseInt(c.month)+mths-1, 1);
+      const endMK = monthKey(end.getFullYear(), end.getMonth());
+      if (sm <= curMK && curMK <= endMK && !((c.paidMonths||[]).includes(curMK))) {
+        thisMonth += parseFloat(c.amount)||0;
+      }
+    });
+    return { grandTotal, thisMonth, weekly: thisMonth/4 };
+  }, [cards, expenses, msis, payments, commits]);
+
+  // ── A pagar por mes — GENERAL (próximos 2 meses, todas las tarjetas) ──
+  const monthsToPay = useMemo(()=>{
+    const out = [];
+    for (let k=1;k<=2;k++){
+      const d  = new Date(currentYear, currentMonth+k, 1);
+      const mk = monthKey(d.getFullYear(), d.getMonth());
+      let amount = 0;
+      msis.forEach(m=>{
+        const total=parseInt(m.total)||0, monthly=parseFloat(m.monthly)||0, paid=m.paid||[];
+        for (let i=0;i<total;i++){
+          const mi=(parseInt(m.startMonth)+i)%12;
+          const yi=parseInt(m.startYear)+Math.floor((parseInt(m.startMonth)+i)/12);
+          const cuotaMk=monthKey(yi,mi);
+          if (cuotaMk===mk && !paid.includes(cuotaMk)) amount += monthly;
+        }
+      });
+      expenses.forEach(e=>{
+        if (e.paid) return;
+        const card = cards.find(c=>c.id===e.cardId);
+        const cut = card ? card.cutDay : 1, pay = card ? card.payDay : 15;
+        if (dueMonthsAway(e.date, cut, pay) === k) amount += parseFloat(e.amount)||0;
+      });
+      // Pagos fijos activos ese mes y no pagados (suman al mes, no a la deuda)
+      commits.forEach(c=>{
+        const sm = monthKey(parseInt(c.year), parseInt(c.month));
+        const mths = parseInt(c.repeat)||1;
+        const end = new Date(parseInt(c.year), parseInt(c.month)+mths-1, 1);
+        const endMK = monthKey(end.getFullYear(), end.getMonth());
+        if (sm <= mk && mk <= endMK && !((c.paidMonths||[]).includes(mk))) amount += parseFloat(c.amount)||0;
+      });
+      out.push({ mk, label: MONTHS[d.getMonth()], year: d.getFullYear(), amount });
+    }
+    return out;
+  }, [cards, expenses, msis, payments, commits]);
+
+  // ── Próximos pagos (tarjetas que vencen dentro de 15 días) ──
+  const upcomingPayments = useMemo(()=>{
+    const list = [];
+    cards.forEach(c=>{
+      const t = computeCardTotals(
+        c,
+        expenses.filter(e=>e.cardId===c.id),
+        msis.filter(m=>m.cardId===c.id),
+        payments.filter(p=>p.cardId===c.id)
+      );
+      const days = daysUntil(parseInt(c.payDay)||15);
+      if (days <= 15 && t.thisCycle > 0) {
+        const dd = parseInt(c.payDay)||15;
+        const date = dd >= today.getDate()
+          ? new Date(currentYear, currentMonth, dd)
+          : new Date(currentYear, currentMonth+1, dd);
+        const ci = COLORS.find(x=>x.id===c.color)||COLORS[0];
+        list.push({ id:c.id, name:c.name||'Sin nombre', hex:ci.hex, amount:t.thisCycle, days, date });
+      }
+    });
+    // Pagos fijos (apartado Pagos) activos este mes y no pagados
+    const curMK = monthKey(currentYear, currentMonth);
+    commits.forEach(c=>{
+      const sm = monthKey(parseInt(c.year), parseInt(c.month));
+      const mths = parseInt(c.repeat)||1;
+      const end = new Date(parseInt(c.year), parseInt(c.month)+mths-1, 1);
+      const endMK = monthKey(end.getFullYear(), end.getMonth());
+      const activeNow = sm <= curMK && curMK <= endMK;
+      const paid = (c.paidMonths||[]).includes(curMK);
+      if (activeNow && !paid && (parseFloat(c.amount)||0) > 0) {
+        const dd = parseInt(c.day)||1;
+        const date = dd >= today.getDate()
+          ? new Date(currentYear, currentMonth, dd)
+          : new Date(currentYear, currentMonth+1, dd);
+        list.push({ id:'commit-'+c.id, name:c.desc||'Pago', amount:parseFloat(c.amount)||0,
+          emoji:(c.cat||'📦 Otro').split(' ')[0], isCommit:true, date, days:daysUntil(dd) });
+      }
+    });
+    list.sort((a,b)=>a.days-b.days);
+    return list;
+  }, [cards, expenses, msis, payments, commits]);
+
+  // Alertas: pagos que vencen en ≤3 días
+  const dueSoonCount = upcomingPayments.filter(p=>p.days<=3).length;
+
+  // ── Respaldo de datos ──
+  const BK_KEYS = ['fp_cards','fp_expenses','fp_msis','fp_payments','fp_commits','fp_incomes','fp_cash','fp_income'];
+  const [restoreData, setRestoreData] = useState(null); // datos en espera de confirmación
+  const [bkMsg, setBkMsg] = useState('');
+  const exportData = () => {
+    const data = {};
+    BK_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; });
+    const payload = { app:'finanzas', version:1, exportedAt:new Date().toISOString(), data };
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `finanzas-respaldo-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    setBkMsg('✓ Respaldo descargado');
+  };
+  const importData = (file) => {
+    setBkMsg('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const data = parsed && parsed.data ? parsed.data : parsed;
+        if (!data || !BK_KEYS.some(k=>k in data)) { setBkMsg('⚠️ Ese archivo no parece un respaldo válido.'); return; }
+        setRestoreData(data); // abre confirmación dentro de la app
+      } catch(e){ setBkMsg('⚠️ No se pudo leer el archivo: '+e.message); }
+    };
+    reader.onerror = () => setBkMsg('⚠️ No se pudo abrir el archivo.');
+    reader.readAsText(file);
+  };
+  const applyRestore = () => {
+    const data = restoreData; if (!data) return;
+    const pv = (v, def) => { try { return typeof v==='string'?JSON.parse(v):v; } catch { return def; } };
+    if ('fp_cards'    in data) setCards(pv(data.fp_cards, []));
+    if ('fp_expenses' in data) setExpenses(pv(data.fp_expenses, []));
+    if ('fp_msis'     in data) setMsis(pv(data.fp_msis, []));
+    if ('fp_payments' in data) setPayments(pv(data.fp_payments, []));
+    if ('fp_commits'  in data) setCommits(pv(data.fp_commits, []));
+    if ('fp_incomes'  in data) setIncomes(pv(data.fp_incomes, []));
+    if ('fp_cash'     in data) setCash(pv(data.fp_cash, ''));
+    if ('fp_income'   in data) setIncome(pv(data.fp_income, ''));
+    setRestoreData(null);
+    setBkMsg('✓ Datos restaurados correctamente');
+  };
+
+  return (
+    <div className="app-root">
+      <aside className="side">
+        <div className="side-brand">Finanzas</div>
+        <div className="side-eyebrow">Menú</div>
+        <button className={`side-btn ${tab==='home'?'active':''}`} onClick={()=>{setTab('home');setDetail(null);}}>Inicio</button>
+        <button className={`side-btn ${tab==='cards'?'active':''}`} onClick={()=>{setTab('cards');setDetail(null);}}>Tarjetas</button>
+        <button className={`side-btn ${tab==='commits'?'active':''}`} onClick={()=>{setTab('commits');setDetail(null);}}>Pagos</button>
+      </aside>
+      <div className="app-stack">
+
+        {/* LIST SCREEN */}
+        <div className={`screen-view ${showDetail ? 'slide-out' : 'slide-in'}`}>
+          {tab==='home' && (
+            <>
+              <div className="screen-header">
+                <div className="screen-title">Inicio</div>
+                <div className="screen-sub">{cards.length===0?'Agrega tarjetas para ver tu resumen':'Resumen general'}</div>
+              </div>
+              {cards.length===0
+                ? <div className="empty"><div className="icon">📊</div><p>Sin datos aún. Agrega una tarjeta en la pestaña Tarjetas.</p></div>
+                : <HomeSummary {...homeTotals} months={monthsToPay} upcoming={upcomingPayments} cash={cash} income={income} expenses={expenses} msis={msis} commits={commits} onEditCash={()=>setCashModal(true)} onEditIncome={()=>setIncomeModal(true)}/>}
+
+              {/* Respaldo de datos */}
+              <div style={{margin:'4px 16px 20px',background:'var(--card)',borderRadius:'var(--radius)',boxShadow:'var(--shadow)',padding:'15px 16px'}}>
+                <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6,marginBottom:10}}>Respaldo de datos</div>
+                <div style={{display:'flex',gap:10}}>
+                  <button className="btn-primary" onClick={exportData}>Exportar</button>
+                  <button className="btn-secondary" onClick={()=>document.getElementById('bk-import').click()}>Restaurar</button>
+                </div>
+                <input id="bk-import" type="file" accept="application/json,.json" style={{display:'none'}}
+                  onChange={e=>{ const f=e.target.files&&e.target.files[0]; if(f) importData(f); e.target.value=''; }}/>
+                {bkMsg
+                  ? <div style={{fontSize:12.5,fontWeight:600,marginTop:10,color: bkMsg[0]==='⚠'?'var(--red)':'var(--green)'}}>{bkMsg}</div>
+                  : <div style={{fontSize:11.5,color:'var(--text3)',marginTop:10,lineHeight:1.4}}>Descarga un archivo con toda tu información, o restáuralo aquí o en otro equipo. Guárdalo en un lugar seguro.</div>}
+              </div>
+            </>
+          )}
+          {tab==='cards' && (
+            <>
+              <div className="screen-header" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+                <div>
+                  <div className="screen-title">Tarjetas</div>
+                  <div className="screen-sub">{cards.length===0?'Toca + para agregar tu primera tarjeta':`${cards.length} tarjeta${cards.length>1?'s':''}`}</div>
+                </div>
+                <button onClick={()=>setCardModal('new')} aria-label="Agregar tarjeta" className="head-add"><IconPlus/></button>
+              </div>
+              {cards.length===0 && <div className="empty"><div className="icon">💳</div><p>Sin tarjetas aún</p></div>}
+              {cards.map((card,i)=>(
+                <div key={card.id} style={{animationDelay:`${i*40}ms`}}>
+                  <CardListItem
+                    card={card}
+                    expenses={expenses.filter(e=>e.cardId===card.id)}
+                    msis={msis.filter(m=>m.cardId===card.id)}
+                    payments={payments.filter(p=>p.cardId===card.id)}
+                    onClick={()=>setDetail(card)}
+                  />
+                </div>
+              ))}
+            </>
+          )}
+          {tab==='commits' && (
+            <>
+              <div className="screen-header" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+                <div>
+                  <div className="screen-title">Pagos</div>
+                  <div className="screen-sub">Pagos mensuales y únicos</div>
+                </div>
+                <button onClick={()=>setAddChooser(true)} aria-label="Agregar" className="head-add"><IconPlus/></button>
+              </div>
+              <CommitmentsScreen
+                commits={commits}
+                cards={cards}
+                expenses={expenses}
+                msis={msis}
+                payments={payments}
+                incomes={incomes}
+                onEdit={c=>setCommitModal(c)}
+                onEditIncome={i=>setIncomeEvtModal(i)}
+                onTogglePaid={toggleCommitPaid}
+                onToggleReceived={toggleIncomeReceived}
+                selMonth={selMonth}
+                setSelMonth={setSelMonth}
+              />
+            </>
+          )}
+        </div>
+
+        {/* DETAIL SCREEN */}
+        {detailCard && (
+          <div className={`screen-view ${showDetail ? 'slide-in' : 'slide-right'}`} style={{zIndex:10}}>
+            <CardDetail
+              card={cards.find(c=>c.id===detailCard.id)||detailCard}
+              expenses={expenses.filter(e=>e.cardId===detailCard.id)}
+              msis={msis.filter(m=>m.cardId===detailCard.id)}
+              payments={payments.filter(p=>p.cardId===detailCard.id)}
+              onBack={()=>setDetail(null)}
+              onEditCard={c=>setCardModal(c)}
+              onToggleExpense={toggleExpense}
+              onEditExpense={(exp,cid)=>setExpModal({cardId:cid, cutDay:cards.find(c=>c.id===cid)?.cutDay, payDay:cards.find(c=>c.id===cid)?.payDay, exp})}
+              onAddExpense={cid=>setExpModal({cardId:cid, cutDay:cards.find(c=>c.id===cid)?.cutDay, payDay:cards.find(c=>c.id===cid)?.payDay})}
+              onToggleMsiPaid={toggleMsiPaid}
+              onEditMsi={(item,cid)=>setMsiModal({cardId:cid,item})}
+              onAddMsi={cid=>setMsiModal({cardId:cid})}
+              onEditPayment={(pay,cid)=>setPayModal({cardId:cid, pay})}
+              onAddPayment={cid=>setPayModal({cardId:cid})}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* BOTTOM NAV */}
+      <nav className="bottom-nav">
+        <button className={`nav-btn ${tab==='home'?'active':''}`} onClick={()=>{setTab('home');setDetail(null);}}>
+          <span className="nav-line"/>
+          <span className="nav-lbl">Inicio</span>
+        </button>
+        <button className={`nav-btn ${tab==='cards'?'active':''}`} onClick={()=>{setTab('cards');setDetail(null);}}>
+          <span className="nav-line"/>
+          <span className="nav-lbl">Tarjetas</span>
+        </button>
+        <button className={`nav-btn ${tab==='commits'?'active':''}`} onClick={()=>{setTab('commits');setDetail(null);}}>
+          <span className="nav-line"/>
+          <span className="nav-lbl">Pagos</span>
+        </button>
+      </nav>
+
+      {/* MODALS */}
+      {(cardModal==='new'||(cardModal&&cardModal.id)) && (
+        <CardForm
+          initial={cardModal==='new'?null:cardModal}
+          onSave={saveCard}
+          onDelete={deleteCard}
+          onClose={()=>setCardModal(null)}
+        />
+      )}
+      {expModal && (
+        <ExpenseForm
+          initial={expModal.exp||null}
+          cutDay={expModal.cutDay||1}
+          payDay={expModal.payDay||15}
+          onSave={f=>saveExpense(f,expModal.cardId)}
+          onDelete={deleteExpense}
+          onClose={()=>setExpModal(null)}
+        />
+      )}
+      {msiModal && (
+        <MsiForm
+          initial={msiModal.item||null}
+          onSave={f=>saveMsi(f,msiModal.cardId)}
+          onDelete={deleteMsi}
+          onClose={()=>setMsiModal(null)}
+        />
+      )}
+      {payModal && (
+        <PaymentForm
+          initial={payModal.pay||null}
+          onSave={f=>savePayment(f,payModal.cardId)}
+          onDelete={deletePayment}
+          onClose={()=>setPayModal(null)}
+        />
+      )}
+      {commitModal && (
+        <CommitForm
+          initial={commitModal==='new'?null:commitModal}
+          onSave={saveCommit}
+          onDelete={deleteCommit}
+          onClose={()=>setCommitModal(null)}
+        />
+      )}
+      {addChooser && (
+        <AddChooser
+          onClose={()=>setAddChooser(false)}
+          onPick={t=>{ setAddChooser(false); if(t==='pago') setCommitModal('new'); else setIncomeEvtModal('new'); }}
+        />
+      )}
+      {incomeEvtModal && (
+        <IncomeEvtForm
+          initial={incomeEvtModal==='new'?null:incomeEvtModal}
+          onSave={saveIncome2}
+          onDelete={deleteIncome2}
+          onClose={()=>setIncomeEvtModal(null)}
+        />
+      )}
+      {cashModal && (
+        <CashForm
+          initial={cash}
+          onSave={v=>setCash(v)}
+          onClose={()=>setCashModal(false)}
+        />
+      )}
+      {incomeModal && (
+        <IncomeForm
+          initial={income}
+          onSave={v=>setIncome(v)}
+          onClose={()=>setIncomeModal(false)}
+        />
+      )}
+      {restoreData && (
+        <Sheet title="Restaurar respaldo" onClose={()=>setRestoreData(null)}>
+          <div className="sheet-body">
+            <p style={{fontSize:14.5,color:'var(--text)',lineHeight:1.5,margin:'0 0 4px'}}>
+              Esto <strong>reemplazará</strong> tus datos actuales (tarjetas, gastos, MSI y pagos) con los del archivo. Esta acción no se puede deshacer.
+            </p>
+          </div>
+          <div className="sheet-actions">
+            <button className="btn-secondary" onClick={()=>setRestoreData(null)}>Cancelar</button>
+            <button className="btn-primary" onClick={applyRestore}>Restaurar</button>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+<script>
+  // Registrar el service worker (PWA) — instalación e inicio offline
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
+
