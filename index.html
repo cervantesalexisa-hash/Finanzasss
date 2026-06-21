@@ -394,34 +394,53 @@
   .color-dot.selected { border-color: var(--text); transform: scale(1.15); }
 
   /* GRADIENTS */
-  .grad-blue     { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
-  .grad-navy     { background: linear-gradient(145deg, #234da6, #0c1f57); }
-  .grad-skyblue  { background: linear-gradient(145deg, #38a8ec, #1670c0); }
-  .grad-cyan     { background: linear-gradient(145deg, #1fb6cf, #0e7a9c); }
-  .grad-teal     { background: linear-gradient(145deg, #16a99b, #0c6e72); }
-  .grad-indigo   { background: linear-gradient(145deg, #5560e0, #2f2f9e); }
-  .grad-purple   { background: linear-gradient(145deg, #7a5cd6, #4a2da0); }
-  .grad-steel    { background: linear-gradient(145deg, #6286b0, #3a567f); }
-  .grad-graphite { background: linear-gradient(145deg, #4a5570, #2a3146); }
-  .grad-black    { background: linear-gradient(145deg, #2b3753, #141a2c); }
+  .grad-blue     { background: linear-gradient(135deg, #6aa6ff 0%, #3b7af0 45%, #2356c4 100%); }
+  .grad-navy     { background: linear-gradient(135deg, #4f74c8 0%, #294f9e 48%, #122f6b 100%); }
+  .grad-skyblue  { background: linear-gradient(135deg, #74cdf7 0%, #38a3e6 48%, #1d76bf 100%); }
+  .grad-cyan     { background: linear-gradient(135deg, #66d8e8 0%, #25b1c8 48%, #117e98 100%); }
+  .grad-teal     { background: linear-gradient(135deg, #5fd1c2 0%, #1ea99a 48%, #0e7068 100%); }
+  .grad-indigo   { background: linear-gradient(135deg, #8d92f2 0%, #5a5fe0 45%, #3535ab 100%); }
+  .grad-purple   { background: linear-gradient(135deg, #ad93ec 0%, #7a5cd6 45%, #4f33ab 100%); }
+  .grad-steel    { background: linear-gradient(135deg, #9bb5d6 0%, #6286b0 48%, #41608a 100%); }
+  .grad-graphite { background: linear-gradient(135deg, #7a86a0 0%, #4d5872 48%, #2c344a 100%); }
+  .grad-black    { background: linear-gradient(135deg, #4a5878 0%, #2b3753 50%, #141a2c 100%); }
   /* (tonos cálidos retirados de la paleta; se conservan por compatibilidad) */
-  .grad-yellow  { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
-  .grad-red     { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
-  .grad-orange  { background: linear-gradient(145deg, #3b82f6, #1e51c9); }
-  .grad-green   { background: linear-gradient(145deg, #16a99b, #0c6e72); }
-  .grad-pink    { background: linear-gradient(145deg, #7a5cd6, #4a2da0); }
-  .grad-gold    { background: linear-gradient(145deg, #6286b0, #3a567f); }
-  .grad-wine    { background: linear-gradient(145deg, #234da6, #0c1f57); }
+  .grad-yellow  { background: linear-gradient(135deg, #6aa6ff 0%, #3b7af0 45%, #2356c4 100%); }
+  .grad-red     { background: linear-gradient(135deg, #6aa6ff 0%, #3b7af0 45%, #2356c4 100%); }
+  .grad-orange  { background: linear-gradient(135deg, #6aa6ff 0%, #3b7af0 45%, #2356c4 100%); }
+  .grad-green   { background: linear-gradient(135deg, #5fd1c2 0%, #1ea99a 48%, #0e7068 100%); }
+  .grad-pink    { background: linear-gradient(135deg, #ad93ec 0%, #7a5cd6 45%, #4f33ab 100%); }
+  .grad-gold    { background: linear-gradient(135deg, #9bb5d6 0%, #6286b0 48%, #41608a 100%); }
+  .grad-wine    { background: linear-gradient(135deg, #4f74c8 0%, #294f9e 48%, #122f6b 100%); }
 
   /* DASHBOARD INICIO */
-  .home-grid { display:flex; flex-direction:column; gap:12px; margin:2px 16px 18px; }
-  .dash-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px 18px; animation:fadeUp .3s ease both; }
-  .dash-stat { flex:1; }
+  .home-grid { display:flex; flex-direction:column; gap:13px; margin:2px 16px 18px; }
+  .dash-card { background:var(--card); border-radius:18px; box-shadow:0 6px 22px -10px rgba(20,40,80,.14), 0 2px 6px rgba(0,0,0,.04); padding:17px 19px; animation:fadeUp .35s var(--ease-out) both; }
+  /* Tarjeta principal (degradado) */
+  .dash-hero { background:linear-gradient(135deg,#3f86ff 0%,#2a63ec 50%,#1f47c0 100%); color:#fff; box-shadow:0 16px 34px -12px rgba(31,71,192,.55); }
+  .hero-eyebrow { font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.78); }
+  .hero-amount { font-size:36px;font-weight:800;letter-spacing:-1.2px;margin-top:5px;line-height:1.05; }
+  .hero-note { font-size:12.5px;margin-top:4px;color:rgba(255,255,255,.9); }
+  .hero-cta { font-size:15px;margin-top:7px;color:rgba(255,255,255,.95);font-weight:600; }
+  /* Mosaicos de métricas (degradado, texto blanco) */
+  .stat-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; }
+  .stat-tile { border-radius:18px; padding:16px 17px; color:#fff; animation:fadeUp .35s var(--ease-out) both;
+               box-shadow:0 10px 24px -12px rgba(20,40,80,.4); }
+  .st-num { font-size:21px; font-weight:800; letter-spacing:-.5px; line-height:1.1; color:#fff; }
+  .st-lbl { font-size:11.5px; color:rgba(255,255,255,.82); margin-top:5px; font-weight:500; }
+  .st-blue   { background:linear-gradient(135deg,#5b9bff,#2f6cee); }
+  .st-indigo { background:linear-gradient(135deg,#8087f0,#4f54d4); }
+  .st-cyan   { background:linear-gradient(135deg,#46c6dd,#138fab); }
   @media (min-width:900px){
-    .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; grid-auto-flow:dense; align-items:start; margin:2px 0 24px; }
+    .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; grid-auto-flow:dense; align-items:start; margin:2px 0 26px; }
     .dash-stats, .dash-donut, .dash-months { grid-column:1 / -1; }
-    .dash-card { padding:20px 22px; transition:box-shadow .2s var(--ease-out); }
-    .dash-stats .dash-stat div:first-child { font-size:24px; }
+    .dash-card { padding:22px 24px; transition:transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+    .stat-tile { padding:20px 22px; }
+    .st-num { font-size:27px; }
+    .hero-amount { font-size:42px; }
+  }
+  @media (min-width:900px) and (hover:hover){
+    .dash-card:hover { transform:translateY(-2px); box-shadow:0 14px 32px -10px rgba(20,40,80,.2), 0 3px 8px rgba(0,0,0,.05); }
   }
 
   /* COMMITMENTS */
@@ -1588,36 +1607,25 @@ function HomeSummary({ grandTotal, thisMonth, weekly, months, upcoming, cash, in
     return (
     <div className="home-grid">
 
-      {/* Dinero disponible */}
-      <section className="dash-card dash-cash" onClick={onEditCash} style={{cursor:'pointer'}}>
-        <div style={{fontSize:11,fontWeight:600,color:'var(--text3)',textTransform:'uppercase',letterSpacing:.6}}>Dinero disponible</div>
+      {/* Dinero disponible (hero) */}
+      <section className="dash-card dash-cash dash-hero" onClick={onEditCash} style={{cursor:'pointer'}}>
+        <div className="hero-eyebrow">Dinero disponible</div>
         {cashVal>0
           ? <>
-              <div style={{fontSize:33,fontWeight:700,letterSpacing:-1,marginTop:3,color:'var(--text)'}}>{fmt(cashVal)}</div>
-              <div style={{fontSize:12,marginTop:1,color: diff>=0?'var(--green)':'var(--red)'}}>
+              <div className="hero-amount">{fmt(cashVal)}</div>
+              <div className="hero-note">
                 {diff>=0 ? `Te alcanza para este mes · sobran ${fmt(diff)}` : `Te faltan ${fmt(-diff)} para este mes`}
               </div>
             </>
-          : <div style={{fontSize:15,color:'var(--blue-mid)',marginTop:4}}>Toca para poner cuánto dinero tienes</div>}
+          : <div className="hero-cta">Toca para poner cuánto dinero tienes</div>}
       </section>
 
       {/* Métricas */}
-      <section className="dash-card dash-stats">
-        <div style={{display:'flex',gap:18}}>
-          <div className="dash-stat">
-            <div style={{fontSize:20,fontWeight:700,letterSpacing:-.4}}>{fmt(thisMonth)}</div>
-            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Este mes</div>
-          </div>
-          <div className="dash-stat">
-            <div style={{fontSize:18,fontWeight:600,letterSpacing:-.3}}>{fmt(grandTotal)}</div>
-            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Deuda total</div>
-          </div>
-          <div className="dash-stat">
-            <div style={{fontSize:18,fontWeight:600,letterSpacing:-.3,color:'var(--blue)'}}>{fmt(weekly)}</div>
-            <div style={{fontSize:11,color:'var(--text3)',marginTop:2}}>Por semana</div>
-          </div>
-        </div>
-      </section>
+      <div className="dash-stats stat-tiles">
+        <div className="stat-tile st-blue"><div className="st-num">{fmt(thisMonth)}</div><div className="st-lbl">Este mes</div></div>
+        <div className="stat-tile st-indigo"><div className="st-num">{fmt(grandTotal)}</div><div className="st-lbl">Deuda total</div></div>
+        <div className="stat-tile st-cyan"><div className="st-num">{fmt(weekly)}</div><div className="st-lbl">Por semana</div></div>
+      </div>
 
       {/* Gastos por categoría (dona) */}
       {catTotal>0 && (
